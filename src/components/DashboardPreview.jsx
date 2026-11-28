@@ -12,10 +12,10 @@ export default function DashboardPreview() {
     { id: 'dashboard', label: 'Main Dashboard', icon: LayoutDashboard },
     { id: 'meal-planner', label: 'Meal Planner', icon: Utensils },
     { id: 'food-analysis', label: 'Food Scanner', icon: Camera },
-    { id: 'ai-assistant', label: 'RAG AI Assistant', icon: Sparkles },
-    { id: 'medicine', label: 'Medicine Tracker', icon: Pill },
-    { id: 'grocery', label: 'Grocery Budget', icon: IndianRupee },
-    { id: 'insights', label: 'Wellness Insights', icon: Activity },
+    { id: 'ai-assistant', label: 'AI Health Assistant', icon: Sparkles },
+    { id: 'medicine', label: 'Medicine Times', icon: Pill },
+    { id: 'grocery', label: 'Food Stock & Budget', icon: IndianRupee },
+    { id: 'insights', label: 'Health Review', icon: Activity },
   ];
 
   return (
@@ -25,13 +25,13 @@ export default function DashboardPreview() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
           <span className="text-xs font-bold uppercase tracking-wider text-[#6B8E7B] bg-[#EBF1ED] px-3.5 py-1 rounded-full border border-[#6B8E7B]/20">
-            Interactive Product Preview
+            See Inside WellSync
           </span>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1E293B] tracking-tight mt-4 mb-4">
-            Designed for real human wellness.
+            Built to make healthy living simple.
           </h2>
           <p className="text-base sm:text-lg text-[#64748B]">
-            Explore the exact modules that power the WellSync platform — from personalized meal schedules to grounded AI answers and grocery budget optimization.
+            Explore the tools in WellSync — from weekly meals and food scanning to medicine times and food budget tracking.
           </p>
         </div>
 

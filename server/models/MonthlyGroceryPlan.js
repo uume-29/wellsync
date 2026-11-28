@@ -50,6 +50,65 @@ const groceryItemSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    purchaseCategory: {
+      type: String,
+      enum: ['bulk', 'fresh', 'refill'],
+      default: 'bulk',
+    },
+    purchaseFrequency: {
+      type: String,
+      enum: ['monthly', 'weekly', 'as_needed'],
+      default: 'monthly',
+    },
+    preferredQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    weeklyQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    weeklyUnit: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    monthlyProjectedQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    currentStock: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    currentStockUnit: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    shelfLifeDays: {
+      type: Number,
+      default: 30,
+      min: 0,
+    },
+    shelfLifeLabel: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    nextSuggestedPurchase: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isSufficientlyStocked: {
+      type: Boolean,
+      default: false,
+    },
     isPurchased: {
       type: Boolean,
       default: false,
@@ -140,6 +199,13 @@ const monthlyGroceryPlanSchema = new mongoose.Schema(
       ref: 'MealPlan',
       default: null,
     },
+    assumptions: {
+      plannedWeeks: { type: Number, default: 1 },
+      totalWeeksInMonth: { type: Number, default: 4 },
+      assumptionNote: { type: String, default: '' },
+      weeklyFreshBudgetEstimated: { type: Number, default: 0 },
+      monthlyBulkBudgetEstimated: { type: Number, default: 0 },
+    },
     items: [groceryItemSchema],
     budget: {
       monthlyBudget: {
@@ -164,6 +230,10 @@ const monthlyGroceryPlanSchema = new mongoose.Schema(
       neededItems: { type: Number, default: 0 },
       stockedItems: { type: Number, default: 0 },
       purchasedItems: { type: Number, default: 0 },
+      bulkItemsCount: { type: Number, default: 0 },
+      freshItemsCount: { type: Number, default: 0 },
+      refillItemsCount: { type: Number, default: 0 },
+      sufficientlyStockedCount: { type: Number, default: 0 },
     },
   },
   {
@@ -183,6 +253,18 @@ monthlyGroceryPlanSchema.pre('save', function (next) {
       (item) => item.neededQuantity === 0 && !item.unitMismatch
     ).length;
     this.summary.purchasedItems = this.items.filter((item) => item.isPurchased).length;
+    this.summary.bulkItemsCount = this.items.filter(
+      (item) => item.purchaseCategory === 'bulk'
+    ).length;
+    this.summary.freshItemsCount = this.items.filter(
+      (item) => item.purchaseCategory === 'fresh'
+    ).length;
+    this.summary.refillItemsCount = this.items.filter(
+      (item) => item.purchaseCategory === 'refill'
+    ).length;
+    this.summary.sufficientlyStockedCount = this.items.filter(
+      (item) => item.isSufficientlyStocked || (item.neededQuantity === 0 && !item.unitMismatch)
+    ).length;
   }
 
   if (this.budget && Array.isArray(this.budget.recordedBills)) {

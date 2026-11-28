@@ -4,7 +4,78 @@ const MedicineLog = require('../models/MedicineLog');
 const getTodayDateStr = () => new Date().toISOString().slice(0, 10);
 
 /**
- * @desc    Get all active medicines for authenticated user along with today's status logs
+ * Convert 12-hour or 24-hour time string into minutes from midnight for chronological sorting
+ * e.g. "08:00 AM" -> 480, "01:15 PM" -> 795, "20:00" -> 1200
+ */
+const parseTimeToMinutes = (timeStr) => {
+  if (!timeStr || typeof timeStr !== 'string') return 0;
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let hours = parseInt(match[1], 10);
+  const minutes = parseInt(match[2], 10);
+  const modifier = match[3] ? match[3].toUpperCase() : null;
+
+  if (modifier === 'PM' && hours < 12) hours += 12;
+  if (modifier === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+};
+
+/**
+ * Infer timing slot from time string
+ */
+const inferTimingSlot = (timeStr) => {
+  const mins = parseTimeToMinutes(timeStr);
+  if (mins >= 240 && mins < 720) return 'Morning';    // 04:00 - 11:59
+  if (mins >= 720 && mins < 1020) return 'Afternoon'; // 12:00 - 16:59
+  if (mins >= 1020 && mins < 1320) return 'Evening';  // 17:00 - 21:59
+  return 'Bedtime';                                   // 22:00 - 03:59
+};
+
+/**
+ * Standardize time string format (e.g. "8:00 AM" -> "08:00 AM")
+ */
+const normalizeTimeFormat = (timeStr) => {
+  if (!timeStr || typeof timeStr !== 'string') return '08:00 AM';
+  const clean = timeStr.trim();
+  const match = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return clean;
+  let hours = parseInt(match[1], 10);
+  const minutes = String(parseInt(match[2], 10)).padStart(2, '0');
+  const mod = match[3] ? match[3].toUpperCase() : (hours >= 12 ? 'PM' : 'AM');
+  if (hours > 12) hours -= 12;
+  if (hours === 0) hours = 12;
+  return `${String(hours).padStart(2, '0')}:${minutes} ${mod}`;
+};
+
+/**
+ * Retrieve clean schedule items from medicine document (with backward compatibility)
+ */
+const getMedicineSchedules = (med) => {
+  if (Array.isArray(med.schedules) && med.schedules.length > 0) {
+    return med.schedules.map((s) => ({
+      _id: s._id ? s._id.toString() : undefined,
+      time: normalizeTimeFormat(s.time),
+      timingSlot: s.timingSlot || inferTimingSlot(s.time),
+      dosage: s.dosage ? s.dosage.trim() : (med.dosage || ''),
+      label: s.label ? s.label.trim() : '',
+    }));
+  }
+
+  // Fallback for legacy single-timing documents
+  const legacyTime = normalizeTimeFormat(med.scheduleTime || '08:00 AM');
+  const legacySlot = med.timing || inferTimingSlot(legacyTime);
+  return [
+    {
+      time: legacyTime,
+      timingSlot: legacySlot,
+      dosage: med.dosage || '',
+      label: `${legacySlot} Dose`,
+    },
+  ];
+};
+
+/**
+ * @desc    Get all active medicines for authenticated user with multi-dose statuses & chronological daily timeline
  * @route   GET /api/medicines
  * @access  Private
  */
@@ -17,47 +88,111 @@ const getMedicines = async (req, res) => {
       createdAt: -1,
     });
 
-    // Fetch existing dose logs for this date
+    // Fetch existing dose compliance logs for this date
     const logs = await MedicineLog.find({
       user: userId,
       date: date,
       medicine: { $in: medicines.map((m) => m._id) },
     });
 
-    const logsByMedId = {};
+    // Map logs by compound key: `${medId}_${scheduleTime}` and fallback by `${medId}_${timingSlot}`
+    const logsByKey = {};
     logs.forEach((log) => {
-      logsByMedId[log.medicine.toString()] = log;
+      if (log.scheduleTime) {
+        logsByKey[`${log.medicine.toString()}_${normalizeTimeFormat(log.scheduleTime)}`] = log;
+      }
+      if (log.timingSlot) {
+        logsByKey[`${log.medicine.toString()}_${log.timingSlot}`] = log;
+      }
     });
 
-    // Merge status into response
+    const dailyDoses = [];
+    let totalDosesCount = 0;
+    let takenDosesCount = 0;
+    let skippedDosesCount = 0;
+
+    // Build combined medicines and chronological dose array
     const combinedMedicines = medicines.map((med) => {
       const medObj = med.toObject();
-      const todayLog = logsByMedId[med._id.toString()];
-      medObj.status = todayLog ? todayLog.status : 'pending';
-      medObj.recordedTime = todayLog ? todayLog.recordedTime : null;
-      medObj.logId = todayLog ? todayLog._id : null;
+      const schedules = getMedicineSchedules(med);
+
+      const doses = schedules.map((s) => {
+        const timeKey = `${med._id.toString()}_${s.time}`;
+        const slotKey = `${med._id.toString()}_${s.timingSlot}`;
+        const doseLog = logsByKey[timeKey] || (schedules.length === 1 ? logsByKey[slotKey] : null);
+
+        const status = doseLog ? doseLog.status : 'pending';
+        const recordedTime = doseLog ? doseLog.recordedTime : null;
+        const notes = doseLog ? doseLog.notes : '';
+        const logId = doseLog ? doseLog._id : null;
+
+        totalDosesCount += 1;
+        if (status === 'taken') takenDosesCount += 1;
+        if (status === 'skipped') skippedDosesCount += 1;
+
+        const doseItem = {
+          scheduleId: s._id || null,
+          time: s.time,
+          timingSlot: s.timingSlot,
+          dosage: s.dosage || med.dosage,
+          label: s.label || '',
+          status,
+          recordedTime,
+          notes,
+          logId,
+        };
+
+        // Add to flattened daily chronological list
+        dailyDoses.push({
+          medicineId: med._id,
+          medicineName: med.name,
+          medicineType: med.type,
+          instructions: med.instructions,
+          remindersEnabled: med.remindersEnabled,
+          ...doseItem,
+        });
+
+        return doseItem;
+      });
+
+      medObj.schedules = schedules;
+      medObj.doses = doses;
+
+      // Backward-compatible medicine-level status summary
+      const allTaken = doses.every((d) => d.status === 'taken');
+      const anySkipped = doses.some((d) => d.status === 'skipped');
+      medObj.status = allTaken ? 'taken' : (anySkipped ? 'skipped' : 'pending');
+
       return medObj;
     });
 
-    // Calculate adherence for selected date
-    const totalCount = combinedMedicines.length;
-    const takenCount = combinedMedicines.filter((m) => m.status === 'taken').length;
-    const skippedCount = combinedMedicines.filter((m) => m.status === 'skipped').length;
-    const adherenceRate = totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0;
+    // Sort all daily doses in strict chronological order
+    dailyDoses.sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+
+    // Calculate adherence percentage based on individual scheduled doses
+    const adherenceRate = totalDosesCount > 0
+      ? Math.round((takenDosesCount / totalDosesCount) * 100)
+      : 0;
 
     res.status(200).json({
       success: true,
       date,
       medicines: combinedMedicines,
+      dailyDoses,
       metrics: {
-        totalMeds: totalCount,
-        takenMeds: takenCount,
-        skippedMeds: skippedCount,
-        pendingMeds: totalCount - takenCount - skippedCount,
+        totalDoses: totalDosesCount,
+        takenDoses: takenDosesCount,
+        skippedDoses: skippedDosesCount,
+        pendingDoses: totalDosesCount - takenDosesCount - skippedDosesCount,
         adherenceRate,
+        // Legacy metric keys
+        totalMeds: combinedMedicines.length,
+        takenMeds: combinedMedicines.filter((m) => m.status === 'taken').length,
+        skippedMeds: combinedMedicines.filter((m) => m.status === 'skipped').length,
+        pendingMeds: combinedMedicines.filter((m) => m.status === 'pending').length,
       },
       reminderNotice:
-        'In-app reminders are active while WellSync is open. Since native OS push notifications are not configured, keep this dashboard active for timely alerts.',
+        'In-app reminders are active while WellSync is open in your browser tab. Browsers cannot fire notifications when closed without a native background OS service worker.',
     });
   } catch (error) {
     console.error('[Medicine Controller Error - getMedicines]:', error);
@@ -69,7 +204,7 @@ const getMedicines = async (req, res) => {
 };
 
 /**
- * @desc    Create a new medicine record
+ * @desc    Create a new medicine record with support for multiple daily timings
  * @route   POST /api/medicines
  * @access  Private
  */
@@ -80,6 +215,7 @@ const createMedicine = async (req, res) => {
       name,
       type,
       dosage,
+      schedules,
       timing,
       scheduleTime,
       frequency,
@@ -103,17 +239,57 @@ const createMedicine = async (req, res) => {
       });
     }
 
-    const validTimings = ['Morning', 'Afternoon', 'Evening', 'Bedtime', 'As Needed'];
-    const selectedTiming = validTimings.includes(timing) ? timing : 'Morning';
+    // Process multiple daily timings
+    let processedSchedules = [];
+    if (Array.isArray(schedules) && schedules.length > 0) {
+      processedSchedules = schedules
+        .filter((s) => s && s.time)
+        .map((s) => ({
+          time: normalizeTimeFormat(s.time),
+          timingSlot: s.timingSlot || inferTimingSlot(s.time),
+          dosage: s.dosage ? s.dosage.trim() : dosage.trim(),
+          label: s.label ? s.label.trim() : '',
+        }));
+    }
+
+    // If schedules array was not passed or empty, construct from timing / scheduleTime
+    if (processedSchedules.length === 0) {
+      const validTimings = ['Morning', 'Afternoon', 'Evening', 'Bedtime', 'As Needed'];
+      const selectedTiming = validTimings.includes(timing) ? timing : 'Morning';
+      const selectedTime = normalizeTimeFormat(
+        scheduleTime || (selectedTiming === 'Bedtime' ? '10:00 PM' : '08:00 AM')
+      );
+
+      processedSchedules = [
+        {
+          time: selectedTime,
+          timingSlot: selectedTiming,
+          dosage: dosage.trim(),
+          label: `${selectedTiming} Dose`,
+        },
+      ];
+    }
+
+    // Derive intelligent frequency label if not specified
+    let calculatedFrequency = frequency;
+    if (!calculatedFrequency || calculatedFrequency === 'Daily') {
+      if (processedSchedules.length === 2) calculatedFrequency = 'Twice Daily';
+      else if (processedSchedules.length === 3) calculatedFrequency = 'Three Times Daily';
+      else if (processedSchedules.length > 3) calculatedFrequency = 'Custom';
+      else calculatedFrequency = 'Daily';
+    }
+
+    const firstSchedule = processedSchedules[0];
 
     const newMed = await Medicine.create({
       user: userId,
       name: name.trim(),
       type: type || 'Supplement',
       dosage: dosage.trim(),
-      timing: selectedTiming,
-      scheduleTime: scheduleTime || (selectedTiming === 'Bedtime' ? '10:00 PM' : '08:00 AM'),
-      frequency: frequency || 'Daily',
+      schedules: processedSchedules,
+      timing: firstSchedule.timingSlot || 'Morning',
+      scheduleTime: firstSchedule.time || '08:00 AM',
+      frequency: calculatedFrequency,
       startDate: startDate || getTodayDateStr(),
       endDate: endDate || null,
       instructions: instructions ? instructions.trim() : 'Take as directed with water',
@@ -136,7 +312,7 @@ const createMedicine = async (req, res) => {
 };
 
 /**
- * @desc    Update an existing medicine record
+ * @desc    Update an existing medicine record and its scheduled timings
  * @route   PUT /api/medicines/:id
  * @access  Private
  */
@@ -157,6 +333,7 @@ const updateMedicine = async (req, res) => {
       name,
       type,
       dosage,
+      schedules,
       timing,
       scheduleTime,
       frequency,
@@ -170,8 +347,35 @@ const updateMedicine = async (req, res) => {
     if (name) med.name = name.trim();
     if (type) med.type = type;
     if (dosage) med.dosage = dosage.trim();
-    if (timing) med.timing = timing;
-    if (scheduleTime) med.scheduleTime = scheduleTime;
+
+    // Update schedules if provided
+    if (Array.isArray(schedules) && schedules.length > 0) {
+      med.schedules = schedules
+        .filter((s) => s && s.time)
+        .map((s) => ({
+          time: normalizeTimeFormat(s.time),
+          timingSlot: s.timingSlot || inferTimingSlot(s.time),
+          dosage: s.dosage ? s.dosage.trim() : (dosage || med.dosage),
+          label: s.label ? s.label.trim() : '',
+        }));
+
+      if (med.schedules.length > 0) {
+        med.timing = med.schedules[0].timingSlot;
+        med.scheduleTime = med.schedules[0].time;
+      }
+    } else if (scheduleTime || timing) {
+      if (timing) med.timing = timing;
+      if (scheduleTime) med.scheduleTime = normalizeTimeFormat(scheduleTime);
+      med.schedules = [
+        {
+          time: med.scheduleTime,
+          timingSlot: med.timing,
+          dosage: med.dosage,
+          label: `${med.timing} Dose`,
+        },
+      ];
+    }
+
     if (frequency) med.frequency = frequency;
     if (startDate) med.startDate = startDate;
     if (endDate !== undefined) med.endDate = endDate;
@@ -196,7 +400,7 @@ const updateMedicine = async (req, res) => {
 };
 
 /**
- * @desc    Delete (or soft-delete) medicine
+ * @desc    Deactivate (soft-delete) medicine while preserving past dose compliance history
  * @route   DELETE /api/medicines/:id
  * @access  Private
  */
@@ -205,7 +409,8 @@ const deleteMedicine = async (req, res) => {
     const userId = req.user._id;
     const medId = req.params.id;
 
-    const med = await Medicine.findOneAndDelete({ _id: medId, user: userId });
+    // Soft delete preserves user compliance logs for clinical history
+    const med = await Medicine.findOne({ _id: medId, user: userId });
     if (!med) {
       return res.status(404).json({
         success: false,
@@ -213,25 +418,25 @@ const deleteMedicine = async (req, res) => {
       });
     }
 
-    // Clean up associated logs
-    await MedicineLog.deleteMany({ user: userId, medicine: medId });
+    med.isActive = false;
+    await med.save();
 
     res.status(200).json({
       success: true,
-      message: 'Medicine removed from your schedule.',
+      message: 'Medicine archived from your schedule. Past dose history preserved.',
       deletedId: medId,
     });
   } catch (error) {
     console.error('[Medicine Controller Error - deleteMedicine]:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to delete medicine record.',
+      message: 'Failed to remove medicine record.',
     });
   }
 };
 
 /**
- * @desc    Record or update dose compliance status (taken, skipped, missed, pending)
+ * @desc    Record or update individual scheduled dose compliance status (taken, skipped, pending)
  * @route   PATCH /api/medicines/:id/status
  * @access  Private
  */
@@ -239,7 +444,7 @@ const setDoseStatus = async (req, res) => {
   try {
     const userId = req.user._id;
     const medId = req.params.id;
-    const { status, date, timingSlot, notes } = req.body;
+    const { status, date, scheduleTime, timingSlot, notes, dosage } = req.body;
 
     const validStatuses = ['taken', 'skipped', 'missed', 'pending'];
     if (!validStatuses.includes(status)) {
@@ -258,25 +463,41 @@ const setDoseStatus = async (req, res) => {
     }
 
     const logDate = date || getTodayDateStr();
-    const slot = timingSlot || med.timing || 'Morning';
+    const normalizedTime = normalizeTimeFormat(scheduleTime || med.scheduleTime || '08:00 AM');
+    const slot = timingSlot || inferTimingSlot(normalizedTime);
 
-    // Safe status update / upsert using unique compound key
-    const recordedTime =
-      status === 'taken' || status === 'skipped'
-        ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : null;
+    // If resetting to pending, remove or update the log
+    if (status === 'pending') {
+      await MedicineLog.findOneAndDelete({
+        user: userId,
+        medicine: medId,
+        date: logDate,
+        scheduleTime: normalizedTime,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Dose reset to pending status.',
+        status: 'pending',
+        recordedTime: null,
+      });
+    }
+
+    const recordedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const log = await MedicineLog.findOneAndUpdate(
       {
         user: userId,
         medicine: medId,
         date: logDate,
-        timingSlot: slot,
+        scheduleTime: normalizedTime,
       },
       {
         $set: {
+          timingSlot: slot,
           status: status,
           recordedTime: recordedTime,
+          dosage: dosage || med.dosage,
           notes: notes ? notes.trim() : '',
         },
       },
@@ -339,7 +560,7 @@ const toggleReminder = async (req, res) => {
 };
 
 /**
- * @desc    Get adherence analytics history
+ * @desc    Get adherence analytics history with daily dose compliance breakdown
  * @route   GET /api/medicines/compliance
  * @access  Private
  */
@@ -350,7 +571,7 @@ const getComplianceHistory = async (req, res) => {
 
     const totalActiveMeds = await Medicine.countDocuments({ user: userId, isActive: true });
 
-    const logs = await MedicineLog.find({ user: userId }).sort({ date: -1 }).limit(days * 10);
+    const logs = await MedicineLog.find({ user: userId }).sort({ date: -1 }).limit(days * 20);
 
     const logsByDate = {};
     logs.forEach((l) => {
@@ -373,6 +594,16 @@ const getComplianceHistory = async (req, res) => {
       message: 'Failed to retrieve compliance history.',
     });
   }
+};
+
+module.exports = {
+  getMedicines,
+  createMedicine,
+  updateMedicine,
+  deleteMedicine,
+  setDoseStatus,
+  toggleReminder,
+  getComplianceHistory,
 };
 
 module.exports = {

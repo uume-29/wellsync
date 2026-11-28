@@ -35,6 +35,21 @@ const pantryItemSchema = new mongoose.Schema(
       enum: ['available', 'low_stock', 'used_up'],
       default: 'available',
     },
+    purchaseCategory: {
+      type: String,
+      enum: ['bulk', 'fresh', 'refill'],
+      default: 'bulk',
+    },
+    shelfLifeDays: {
+      type: Number,
+      default: 30,
+      min: 0,
+    },
+    shelfLifeLabel: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     notes: {
       type: String,
       trim: true,

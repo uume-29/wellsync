@@ -4,29 +4,54 @@ import {
   User, Mail, ShieldCheck, ArrowLeft, CheckCircle2, AlertCircle, 
   Save, X, Sparkles, Target, Edit3, XCircle, 
   Activity, DollarSign, Heart, Lock, Calendar, RefreshCw, Check,
-  Globe, Users, Utensils, Minus, Plus
+  Globe, Users, Utensils, Minus, Plus, Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { formatWholeCurrency } from '../../utils/currency';
 
+// High-resolution photography assets for dashboard hero preference
+import foodBowlImg from '../../assets/food-bowl.jpg';
+import mealPlannerImg from '../../assets/dashboard/meal-planner.jpg';
+
+const HERO_PHOTO_OPTIONS = [
+  {
+    id: 'food-bowl',
+    name: 'Wholesome Fresh Bowl',
+    desc: 'Nutrient-rich Mediterranean grain, avocado, chickpeas, and fresh greens',
+    src: foodBowlImg,
+  },
+  {
+    id: 'couple',
+    name: 'Mindful Dining',
+    desc: 'Couple enjoying a healthy breakfast together in a sunny kitchen',
+    src: '/assets/wellnsync-couple-hero.jpg',
+  },
+  {
+    id: 'meal-prep',
+    name: 'Balanced Kitchen Table',
+    desc: 'Pan-seared salmon with roasted sweet potatoes, bok choy, and quinoa',
+    src: mealPlannerImg,
+  },
+];
+
 // Preset options matching WellSync clinical wellness architecture
 const DIETARY_PREFERENCES = [
-  { id: 'Vegetarian', label: 'Vegetarian', desc: 'Plant foods & dairy; no meat or seafood' },
-  { id: 'Vegan', label: 'Vegan', desc: '100% plant foods; zero animal byproducts' },
-  { id: 'Eggetarian', label: 'Eggetarian', desc: 'Vegetarian diet including poultry eggs' },
-  { id: 'Pescatarian', label: 'Pescatarian', desc: 'Plant-based with fish and seafood' },
-  { id: 'Non-Vegetarian', label: 'Non-Vegetarian', desc: 'Omnivorous; includes poultry, meat & fish' },
-  { id: 'Jain', label: 'Jain Vegetarian', desc: 'Strict vegetarian without underground roots' },
+  { id: 'Vegetarian', label: 'Vegetarian', desc: 'Vegetables, grains, and milk products; no meat or fish' },
+  { id: 'Vegan', label: 'Vegan', desc: 'Only plant food; no milk, eggs, or meat' },
+  { id: 'Eggetarian', label: 'Eggetarian', desc: 'Vegetarian food plus eggs; no meat or fish' },
+  { id: 'Pescatarian', label: 'Pescatarian', desc: 'Vegetables, grains, and fish; no poultry or red meat' },
+  { id: 'Non-Vegetarian', label: 'Non-Vegetarian', desc: 'Includes chicken, meat, fish, and vegetables' },
+  { id: 'Jain', label: 'Jain Vegetarian', desc: 'Vegetarian food without onions, garlic, or root vegetables' },
 ];
 
 const PREFERRED_DIET_TYPES = [
-  { id: 'Balanced / Whole Food', label: 'Balanced / Whole Food', desc: 'Classic plate ratio: vegetables, clean protein & complex carbs' },
-  { id: 'High Protein', label: 'High Protein', desc: 'Elevated protein ratio (> 25% kcal) for satiety & lean muscle' },
-  { id: 'Keto / Low-Carb', label: 'Keto / Low-Carb', desc: 'Controlled carbohydrates (< 50g net) favoring healthy fats' },
-  { id: 'Mediterranean', label: 'Mediterranean', desc: 'Cold-pressed olive oil, legumes, whole grains, nuts & herbs' },
-  { id: 'Plant-Based', label: 'Plant-Based', desc: 'Rich in pulses, grains, seasonal vegetables, seeds & greens' },
-  { id: 'Intermittent Fasting', label: 'Intermittent Fasting', desc: 'Time-restricted eating window (16:8) with nutrient density' },
+  { id: 'Balanced / Whole Food', label: 'Balanced / Whole Food', desc: 'A healthy balance of vegetables, protein, and grains' },
+  { id: 'High Protein', label: 'High Protein', desc: 'More protein to keep you full and build strength' },
+  { id: 'Keto / Low-Carb', label: 'Keto / Low-Carb', desc: 'Less carbs and more healthy fats like nuts and seeds' },
+  { id: 'Mediterranean', label: 'Mediterranean', desc: 'Olive oil, beans, whole grains, nuts, and fresh herbs' },
+  { id: 'Plant-Based', label: 'Plant-Based', desc: 'Lots of beans, lentils, seasonal vegetables, and greens' },
+  { id: 'Intermittent Fasting', label: 'Intermittent Fasting', desc: 'Eat during set hours of the day (like 8 hours on, 16 hours fast)' },
 ];
 
 const FOOD_CULTURES = [
@@ -108,20 +133,20 @@ const COMMON_ALLERGIES = [
 ];
 
 const WELLNESS_GOALS = [
-  { id: 'clean_eating', label: 'Clean & Whole Eating', desc: 'Unprocessed, nutrient-dense foods with minimal additives' },
-  { id: 'sustained_energy', label: 'Sustained Daily Energy', desc: 'Steady glycemic impact meals preventing afternoon energy slumps' },
-  { id: 'digestive_health', label: 'Digestive Wellness', desc: 'High-fiber, prebiotic and gut-biome friendly ingredients' },
-  { id: 'weight_management', label: 'Healthy Weight Target', desc: 'Portion-balanced meals optimized for long-term body composition' },
-  { id: 'muscle_recovery', label: 'Active Muscle Recovery', desc: 'Balanced amino acids and protein timing for physical fitness' },
-  { id: 'heart_health', label: 'Cardiovascular Support', desc: 'Low-sodium, healthy unsaturated lipids and antioxidant greens' },
+  { id: 'clean_eating', label: 'Eat Clean & Fresh', desc: 'Fresh whole foods with fewer processed items' },
+  { id: 'sustained_energy', label: 'Steady Energy All Day', desc: 'Meals that keep your energy up and stop afternoon tiredness' },
+  { id: 'digestive_health', label: 'Good Digestion & Gut Health', desc: 'High-fiber foods that are gentle on your stomach' },
+  { id: 'weight_management', label: 'Healthy Weight', desc: 'Balanced portions to help you reach and keep a healthy weight' },
+  { id: 'muscle_recovery', label: 'Fitness & Strength', desc: 'Good protein to support your muscles and daily workouts' },
+  { id: 'heart_health', label: 'Heart Health', desc: 'Less salt and healthy fats that are good for your heart' },
 ];
 
 const ACTIVITY_LEVELS = [
-  { id: 'sedentary', label: 'Sedentary', desc: 'Desk job, minimal daily movement, < 3,000 steps/day' },
-  { id: 'lightly_active', label: 'Lightly Active', desc: 'Light walking or light exercise 1–3 days/week' },
-  { id: 'moderately_active', label: 'Moderately Active', desc: 'Moderate workout 3–5 days/week or active daily work' },
-  { id: 'very_active', label: 'Very Active', desc: 'Vigorous training 6–7 days/week' },
-  { id: 'extremely_active', label: 'Extremely Active', desc: 'Competitive athletic training or heavy physical labor' },
+  { id: 'sedentary', label: 'Mostly Sitting', desc: 'Desk job, very little walking or moving around' },
+  { id: 'lightly_active', label: 'Light Activity', desc: 'Light walking or easy exercise 1 to 3 days a week' },
+  { id: 'moderately_active', label: 'Moderate Activity', desc: 'Exercise or active walking 3 to 5 days a week' },
+  { id: 'very_active', label: 'Very Active', desc: 'Hard exercise or sports 6 to 7 days a week' },
+  { id: 'extremely_active', label: 'Extremely Active', desc: 'Heavy physical work or hard daily athletic training' },
 ];
 
 const BUDGET_PRESETS = [6000, 10000, 15000, 25000];
@@ -160,6 +185,24 @@ export default function ProfileView() {
   const [formData, setFormData] = useState({ ...savedProfile });
   const [customAllergen, setCustomAllergen] = useState('');
   const [customDisliked, setCustomDisliked] = useState('');
+
+  // Dashboard Hero Photo Preference
+  const [selectedHeroVisual, setSelectedHeroVisual] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('wellsync_hero_visual') || 'food-bowl';
+    }
+    return 'food-bowl';
+  });
+
+  const handleHeroVisualChange = (visualId) => {
+    setSelectedHeroVisual(visualId);
+    try {
+      localStorage.setItem('wellsync_hero_visual', visualId);
+      window.dispatchEvent(new Event('storage'));
+    } catch {
+      // ignore
+    }
+  };
 
   // 1. Fetch profile from MongoDB on mount
   useEffect(() => {
@@ -580,7 +623,7 @@ export default function ProfileView() {
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl flex items-center justify-between text-xs font-bold animate-fade-slide-up shadow-xs">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>Profile and wellness goals successfully saved to MongoDB database!</span>
+            <span>Your profile and health goals have been saved!</span>
           </div>
           <button 
             onClick={() => setSaveSuccess(false)}
@@ -613,11 +656,11 @@ export default function ProfileView() {
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-4 h-4 text-[#D9A441] shrink-0" />
             <span>
-              <strong>You are in Edit Mode.</strong> Update your parameters below and click <strong>Save Changes</strong> to store them in your persistent profile.
+              <strong>You are editing your details.</strong> Make your changes below and click <strong>Save Changes</strong> when you are done.
             </span>
           </div>
           <span className="text-[10px] uppercase font-bold tracking-wider text-[#D9A441] bg-white px-2.5 py-1 rounded-md border border-[#D9A441]/30">
-            Unsaved Edits
+            Not Saved Yet
           </span>
         </div>
       )}
@@ -641,7 +684,7 @@ export default function ProfileView() {
                 </h1>
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#EBF1ED] text-[#6B8E7B] px-2.5 py-0.5 rounded-full">
                   <ShieldCheck className="w-3 h-3" />
-                  <span>Authenticated Member</span>
+                  <span>Verified Member</span>
                 </span>
               </div>
 
@@ -650,7 +693,7 @@ export default function ProfileView() {
                 <span>{savedProfile.email}</span>
                 <span className="text-gray-300">•</span>
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Member since {memberDateFormatted}</span>
+                <span>Joined {memberDateFormatted}</span>
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1.5 text-[11px]">
@@ -681,7 +724,7 @@ export default function ProfileView() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F8FAF7] hover:bg-[#EBF1ED] text-[#1E293B] text-xs font-bold border border-gray-200 transition-all cursor-pointer shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5 text-[#6B8E7B]" />
-              <span>Modify Details</span>
+              <span>Edit Details</span>
             </button>
           )}
 
@@ -698,9 +741,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Personal Identity</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Basic Information</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Core identification details</span>
+            <span className="text-[11px] text-[#64748B]">Your name and contact details</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
@@ -750,10 +793,10 @@ export default function ProfileView() {
                 disabled
                 value={savedProfile.email}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-100/80 text-gray-500 text-xs cursor-not-allowed select-none"
-                title="Email is tied to your verified login credentials"
+                title="Your login email cannot be changed"
               />
               <span className="text-[10px] text-gray-400 block mt-1">
-                Primary login ID (cannot be changed directly)
+                Your login email (cannot be changed)
               </span>
             </div>
 
@@ -781,7 +824,7 @@ export default function ProfileView() {
                     </span>
                   ) : (
                     <span className="text-[10px] text-gray-400 block mt-1">
-                      Used for metabolic and BMR estimation
+                      Helps calculate your daily calorie needs
                     </span>
                   )}
                 </div>
@@ -799,16 +842,16 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <Target className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Dietary Preferences & Diet Type</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Food Choices & Diet Type</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Nutritional philosophy & meal styling</span>
+            <span className="text-[11px] text-[#64748B]">How you like to eat</span>
           </div>
 
           <div className="space-y-6 text-xs">
             {/* Dietary Preference Selector */}
             <div>
               <label className="block font-bold text-[#1E293B] mb-2">
-                Primary Dietary Preference
+                Main Diet Choice
               </label>
               {isEditing ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -847,7 +890,7 @@ export default function ProfileView() {
                     </span>
                   </div>
                   <span className="text-[11px] font-bold text-[#6B8E7B] bg-[#EBF1ED] px-2.5 py-1 rounded-lg">
-                    Active
+                    Selected
                   </span>
                 </div>
               )}
@@ -856,7 +899,7 @@ export default function ProfileView() {
             {/* Preferred Diet Type */}
             <div>
               <label className="block font-bold text-[#1E293B] mb-2">
-                Preferred Macro / Diet Paradigm
+                Diet Style
               </label>
               {isEditing ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -908,9 +951,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Food Culture, Cuisines & Household Size</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Food Culture & How Many People You Cook For</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Regional culinary heritage & serving scale</span>
+            <span className="text-[11px] text-[#64748B]">Your favorite cooking styles and family size</span>
           </div>
 
           <div className="space-y-6 text-xs">
@@ -918,9 +961,9 @@ export default function ProfileView() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block font-bold text-[#1E293B]">
-                  Food Culture Selection <span className="text-red-500">*</span>
+                  Food Culture <span className="text-red-500">*</span>
                 </label>
-                <span className="text-[11px] text-[#64748B]">Choose your primary culinary tradition</span>
+                <span className="text-[11px] text-[#64748B]">Pick your cooking tradition</span>
               </div>
 
               {isEditing ? (
@@ -977,7 +1020,7 @@ export default function ProfileView() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block font-bold text-[#1E293B]">
-                  Preferred Cuisines {isEditing && <span className="text-[#64748B] font-normal">(Select multiple)</span>}
+                  Favorite Cuisines {isEditing && <span className="text-[#64748B] font-normal">(Select multiple)</span>}
                 </label>
                 <span className="text-[11px] font-semibold text-[#6B8E7B]">
                   {(isEditing ? formData.preferredCuisines : savedProfile.preferredCuisines).length} Selected
@@ -1012,7 +1055,7 @@ export default function ProfileView() {
                     </span>
                   )}
                   <span className="text-[10px] text-[#64748B] block">
-                    Cuisines update automatically when you switch your Food Culture, but you can customize your selections anytime.
+                    Cuisines update when you change your Food Culture, but you can pick any you like.
                   </span>
                 </div>
               ) : (
@@ -1035,10 +1078,10 @@ export default function ProfileView() {
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <label className="block font-bold text-[#1E293B] text-xs">
-                    Cooking For (Household Size)
+                    Number of People You Cook For
                   </label>
                   <span className="text-[11px] text-[#64748B]">
-                    Number of people you usually cook for (1–12). Recipes and grocery quantities will be proportioned accordingly.
+                    How many people eat each meal (1 to 12). Recipe amounts and grocery lists will adjust for this number.
                   </span>
                 </div>
                 <span className="text-sm font-extrabold text-[#6B8E7B] bg-[#EBF1ED] px-3 py-1 rounded-xl">
@@ -1079,10 +1122,10 @@ export default function ProfileView() {
                     </button>
 
                     <span className="text-xs text-[#64748B] ml-2 font-medium">
-                      {formData.householdSize === 1 && 'Solo cook (Single portions)'}
-                      {formData.householdSize === 2 && 'Couple (Double portions)'}
-                      {formData.householdSize >= 3 && formData.householdSize <= 4 && 'Small family portions'}
-                      {formData.householdSize > 4 && 'Large household batch cooking'}
+                      {formData.householdSize === 1 && 'Cooking for 1 (Single portions)'}
+                      {formData.householdSize === 2 && 'Cooking for 2 (Two portions)'}
+                      {formData.householdSize >= 3 && formData.householdSize <= 4 && 'Cooking for 3–4 (Family portions)'}
+                      {formData.householdSize > 4 && 'Cooking for 5+ (Big family / batch cooking)'}
                     </span>
                   </div>
 
@@ -1096,7 +1139,7 @@ export default function ProfileView() {
                 <div className="p-3.5 rounded-xl bg-[#F8FAF7] border border-gray-200 text-xs text-[#1E293B] font-semibold flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#6B8E7B]" />
                   <span>
-                    Currently configured for <strong>{savedProfile.householdSize} {savedProfile.householdSize === 1 ? 'person' : 'people'}</strong>.
+                    Currently set for <strong>{savedProfile.householdSize} {savedProfile.householdSize === 1 ? 'person' : 'people'}</strong>.
                   </span>
                 </div>
               )}
@@ -1110,9 +1153,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#D9A441]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Food Allergies & Intolerances</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Food Allergies & Foods to Avoid</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Ingredients strictly excluded by AI meal curation</span>
+            <span className="text-[11px] text-[#64748B]">Ingredients that will never be added to your meals</span>
           </div>
 
           {isEditing ? (
@@ -1140,12 +1183,12 @@ export default function ProfileView() {
               {/* Custom Allergy Entry */}
               <div className="pt-2">
                 <label className="block text-[11px] font-bold text-[#1E293B] mb-1">
-                  Add Custom Allergy / Intolerance
+                  Add an Allergy or Food to Avoid
                 </label>
                 <div className="flex gap-2 max-w-md">
                   <input
                     type="text"
-                    placeholder="e.g. Bell peppers, Mushrooms"
+                    placeholder="e.g. Peanuts, Milk"
                     value={customAllergen}
                     onChange={(e) => setCustomAllergen(e.target.value)}
                     className="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 bg-[#F8FAF7] text-xs focus:ring-2 focus:ring-[#6B8E7B]/50"
@@ -1164,7 +1207,7 @@ export default function ProfileView() {
               {formData.foodAllergies.length > 0 && (
                 <div className="pt-2">
                   <span className="text-[10px] font-bold text-[#64748B] block uppercase tracking-wider mb-2">
-                    Active Exclusions ({formData.foodAllergies.length}):
+                    Foods We Will Never Include ({formData.foodAllergies.length}):
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {formData.foodAllergies.map(item => (
@@ -1202,7 +1245,7 @@ export default function ProfileView() {
                 </div>
               ) : (
                 <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-gray-200 text-xs text-[#64748B]">
-                  No food allergies or intolerances specified. All healthy whole ingredients will be considered for meal planning.
+                  No allergies added. All healthy ingredients can be used in your meals.
                 </div>
               )}
             </div>
@@ -1214,15 +1257,15 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <Utensils className="w-4 h-4 text-[#D9A441]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Disliked Ingredients (Taste Preferences)</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Foods You Dislike (Taste Preferences)</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Personal flavor exclusions (distinct from medical allergies)</span>
+            <span className="text-[11px] text-[#64748B]">Foods you simply do not like to eat</span>
           </div>
 
           <div className="bg-[#FAF4E8] border border-[#D9A441]/30 rounded-2xl p-3.5 text-xs text-[#1E293B] flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-[#D9A441] shrink-0 mt-0.5" />
             <p className="text-[11px] leading-relaxed text-[#64748B]">
-              <strong className="text-[#1E293B]">Flavor & Palate Preferences:</strong> Enter ingredients you dislike (e.g. Mushrooms, Coriander, Bitter gourd, Eggplant). The Meal Planner will omit them from your meal suggestions. Unlike <em>medical allergies</em>, these are not flagged as clinical hazards.
+              <strong className="text-[#1E293B]">Taste Preferences:</strong> Add foods you do not enjoy (like mushrooms or coriander). WellSync will leave them out of your meal plans.
             </p>
           </div>
 
@@ -1231,7 +1274,7 @@ export default function ProfileView() {
               {/* Quick Add Suggestions */}
               <div>
                 <span className="text-[10px] font-bold text-[#64748B] block uppercase tracking-wider mb-2">
-                  Common Taste Dislikes (Click to add):
+                  Common Dislikes (Click to add):
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {COMMON_DISLIKED_SUGGESTIONS.map(suggestion => {
@@ -1258,7 +1301,7 @@ export default function ProfileView() {
               {/* Custom Disliked Entry Input */}
               <div>
                 <label className="block text-[11px] font-bold text-[#1E293B] mb-1">
-                  Add Specific Disliked Ingredient
+                  Add a Food You Dislike
                 </label>
                 <div className="flex gap-2 max-w-md">
                   <input
@@ -1288,7 +1331,7 @@ export default function ProfileView() {
               {formData.dislikedIngredients.length > 0 && (
                 <div className="pt-2">
                   <span className="text-[10px] font-bold text-[#64748B] block uppercase tracking-wider mb-2">
-                    Active Excluded Ingredients ({formData.dislikedIngredients.length}):
+                    Foods You Dislike ({formData.dislikedIngredients.length}):
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {formData.dislikedIngredients.map(item => (
@@ -1326,7 +1369,7 @@ export default function ProfileView() {
                 </div>
               ) : (
                 <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-gray-200 text-xs text-[#64748B]">
-                  No disliked ingredients specified. All fresh ingredients matching your dietary preference will be included in meal suggestions.
+                  No disliked foods added. All foods matching your diet can be suggested.
                 </div>
               )}
             </div>
@@ -1338,9 +1381,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <Heart className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Health & Wellness Goals</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Your Health Goals</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Guiding principles for routine scoring</span>
+            <span className="text-[11px] text-[#64748B]">What you want to achieve</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
@@ -1377,9 +1420,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Daily Activity Level</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Daily Physical Activity</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Exercise volume and energy expenditure</span>
+            <span className="text-[11px] text-[#64748B]">How much you move each day</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
@@ -1417,9 +1460,9 @@ export default function ProfileView() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-[#6B8E7B]" />
-              <h2 className="text-base font-bold text-[#1E293B]">Monthly Food Budget in INR (₹) & Caloric Targets</h2>
+              <h2 className="text-base font-bold text-[#1E293B]">Monthly Food Budget & Daily Calories</h2>
             </div>
-            <span className="text-[11px] text-[#64748B]">Indian currency and dietary limits</span>
+            <span className="text-[11px] text-[#64748B]">Your monthly spending limit and calorie target</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
@@ -1428,10 +1471,10 @@ export default function ProfileView() {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-extrabold text-sm text-[#1E293B] block">
-                    Monthly Food Budget (INR)
+                    Monthly Food Budget
                   </span>
                   <span className="text-[10px] text-[#64748B]">
-                    Allocated for grocery items & daily wholesome meal plans
+                    Money planned for monthly groceries and meals
                   </span>
                 </div>
                 <span className="text-base font-extrabold text-[#6B8E7B]">
@@ -1454,7 +1497,7 @@ export default function ProfileView() {
                   <div className="flex justify-between items-center text-[10px] text-[#64748B] font-semibold">
                     <span>Min: ₹2,000</span>
                     <span className="font-bold text-[#1E293B]">
-                      Equivalent to ~{formatWholeCurrency(Math.round(formData.monthlyFoodBudget / 4))} / week
+                      About {formatWholeCurrency(Math.round(formData.monthlyFoodBudget / 4))} / week
                     </span>
                     <span>Max: ₹60,000</span>
                   </div>
@@ -1489,7 +1532,7 @@ export default function ProfileView() {
                   <div className="flex justify-between text-[11px] text-[#64748B]">
                     <span>Target: {formatWholeCurrency(savedProfile.monthlyFoodBudget)} monthly</span>
                     <span className="font-semibold text-[#1E293B]">
-                      ~{formatWholeCurrency(Math.round(savedProfile.monthlyFoodBudget / 4))} per week
+                      About {formatWholeCurrency(Math.round(savedProfile.monthlyFoodBudget / 4))} per week
                     </span>
                   </div>
                 </div>
@@ -1501,10 +1544,10 @@ export default function ProfileView() {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-extrabold text-sm text-[#1E293B] block">
-                    Daily Calorie Target
+                    Daily Calorie Goal
                   </span>
                   <span className="text-[10px] text-[#64748B]">
-                    Energy baseline used for recipe sizing & macro balances
+                    Target calories per day for your meals
                   </span>
                 </div>
                 <span className="text-base font-extrabold text-[#D9A441]">
@@ -1539,7 +1582,7 @@ export default function ProfileView() {
                     />
                   </div>
                   <div className="flex justify-between text-[11px] text-[#64748B]">
-                    <span>Metabolic Baseline</span>
+                    <span>Daily Goal</span>
                     <span className="font-semibold text-[#1E293B]">{savedProfile.calorieTarget} kcal / day</span>
                   </div>
                 </div>
@@ -1548,11 +1591,64 @@ export default function ProfileView() {
           </div>
         </div>
 
+        {/* SECTION G: DASHBOARD HERO PHOTO PREFERENCE */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/90 shadow-2xs space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-[#6B8E7B]" />
+              <h2 className="text-base font-bold text-[#1E293B]">Dashboard Welcome Photo</h2>
+            </div>
+            <span className="text-[11px] text-[#64748B]">Choose the hero photo shown on your dashboard</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {HERO_PHOTO_OPTIONS.map((opt) => {
+              const isSelected = selectedHeroVisual === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleHeroVisualChange(opt.id)}
+                  className={`relative p-3.5 rounded-2xl border text-left transition-all cursor-pointer group flex flex-col justify-between ${
+                    isSelected
+                      ? 'border-[#6B8E7B] bg-[#F4F8F5] shadow-sm ring-2 ring-[#6B8E7B]/20'
+                      : 'border-gray-200/90 bg-white hover:border-[#6B8E7B]/40 hover:bg-[#FBFDFB]'
+                  }`}
+                >
+                  <div>
+                    <div className="aspect-[16/10] rounded-xl overflow-hidden mb-3 border border-gray-200/70 bg-[#EBF1ED]">
+                      <img
+                        src={opt.src}
+                        alt={opt.name}
+                        className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-[#1E293B] block">
+                        {opt.name}
+                      </span>
+                      {isSelected && (
+                        <span className="w-5 h-5 rounded-full bg-[#6B8E7B] text-white flex items-center justify-center shrink-0">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
+                      {opt.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* BOTTOM ACTION BAR FOR EDIT MODE */}
         {isEditing && (
           <div className="p-4 sm:p-6 bg-white rounded-3xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-4">
             <span className="text-xs text-[#64748B]">
-              Changes will immediately synchronize across your meal schedules and grocery planner.
+              Your changes will immediately update your meal plans and grocery lists.
             </span>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -1573,7 +1669,7 @@ export default function ProfileView() {
                 {saving ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Saving to Database...</span>
+                    <span>Saving...</span>
                   </>
                 ) : (
                   <>

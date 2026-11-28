@@ -65,7 +65,7 @@ export default function CaregiverAccessView() {
       setMyPatients(patientData.patients || []);
     } catch (err) {
       console.error('Failed to load caregiver relationships:', err);
-      setError('Could not retrieve caregiver records from server.');
+      setError('Could not load helper records from server.');
     } finally {
       setLoading(false);
     }
@@ -123,7 +123,7 @@ export default function CaregiverAccessView() {
       await fetchData();
     } catch (err) {
       console.error('Failed to send invite:', err);
-      alert(err.response?.data?.message || 'Failed to send caregiver invitation.');
+      alert(err.response?.data?.message || 'Failed to send invitation.');
     } finally {
       setSubmittingInvite(false);
     }
@@ -154,7 +154,7 @@ export default function CaregiverAccessView() {
       await fetchData();
     } catch (err) {
       console.error('Failed to revoke access:', err);
-      alert('Failed to revoke caregiver access.');
+      alert('Failed to remove helper access.');
     } finally {
       setRevoking(false);
     }
@@ -172,7 +172,7 @@ export default function CaregiverAccessView() {
       });
       setAcceptModalData(null);
       setSearchParams({});
-      alert('Caregiver invitation accepted successfully! You now have access.');
+      alert('Invitation accepted! You are now connected.');
       await fetchData();
     } catch (err) {
       console.error('Failed to accept invitation:', err);
@@ -192,7 +192,7 @@ export default function CaregiverAccessView() {
       setPatientModuleData(res.data);
     } catch (err) {
       console.error('Failed to fetch patient data:', err);
-      alert(err.response?.data?.message || 'Could not load patient records.');
+      alert(err.response?.data?.message || 'Could not load records.');
     } finally {
       setLoadingPatientData(false);
     }
@@ -225,13 +225,13 @@ export default function CaregiverAccessView() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[11px] font-bold text-[#1E293B] mb-3">
             <Lock className="w-3.5 h-3.5 text-[#6B8E7B]" />
-            <span>HIPAA-Aligned Least-Privilege Architecture</span>
+            <span>Private & Secure Access Controls</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight">
-            Caregiver Access & Sharing Controls
+            Helper Access & Sharing Controls
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-[#64748B] leading-relaxed">
-            Grant secure view-only permissions to a trusted family member or medical provider. You retain 100% control over which modules are visible, with instantaneous access revocation enforced at the database level.
+            Give a trusted family member, doctor, or helper view-only permission to see your health updates. You decide exactly what they can see, and you can remove their access at any time with one click.
           </p>
         </div>
 
@@ -240,7 +240,7 @@ export default function CaregiverAccessView() {
           className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#6B8E7B] hover:bg-[#567564] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Invite Trusted Caregiver</span>
+          <span>Invite Family or Helper</span>
         </button>
       </div>
 
@@ -254,7 +254,7 @@ export default function CaregiverAccessView() {
           </div>
           <h3 className="text-xs font-extrabold text-[#1E293B]">Zero Data Selling</h3>
           <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-            Your dietary and medication records are never monetized or shared with third-party advertisers.
+            Your health and food records are completely private. We never sell your personal data to anyone.
           </p>
         </div>
 
@@ -262,9 +262,9 @@ export default function CaregiverAccessView() {
           <div className="w-8 h-8 rounded-xl bg-[#FAF4E8] text-[#D9A441] flex items-center justify-center mb-3">
             <KeyRound className="w-4 h-4" />
           </div>
-          <h3 className="text-xs font-extrabold text-[#1E293B]">Granular Permissions</h3>
+          <h3 className="text-xs font-extrabold text-[#1E293B]">You Choose What They See</h3>
           <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-            Independently toggle medication adherence logs, confirmed meal plans, and food diary entries.
+            Choose whether your helper can see your medicines, your meal plans, or your food diary.
           </p>
         </div>
 
@@ -272,9 +272,9 @@ export default function CaregiverAccessView() {
           <div className="w-8 h-8 rounded-xl bg-slate-100 text-[#1E293B] flex items-center justify-center mb-3">
             <Clock className="w-4 h-4" />
           </div>
-          <h3 className="text-xs font-extrabold text-[#1E293B]">Instant Revocation</h3>
+          <h3 className="text-xs font-extrabold text-[#1E293B]">Remove Access Anytime</h3>
           <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-            One tap immediately terminates external sessions and invalidates remote viewer authorization.
+            You can stop sharing your records at any time with a single click.
           </p>
         </div>
       </div>
@@ -287,14 +287,14 @@ export default function CaregiverAccessView() {
         {/* Active Caregivers Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-[#1E293B]">Authorized Trusted Caregivers</h2>
+            <h2 className="text-lg font-extrabold text-[#1E293B]">Helpers Who Can See Your Information</h2>
             <span className="text-xs text-[#64748B]">{activeCaregivers.length} active</span>
           </div>
 
           {loading ? (
             <div className="p-8 text-center bg-white rounded-3xl border border-gray-100 space-y-2">
               <RefreshCw className="w-5 h-5 text-[#6B8E7B] animate-spin mx-auto" />
-              <p className="text-xs text-[#64748B]">Loading caregiver authorizations...</p>
+              <p className="text-xs text-[#64748B]">Loading helpers...</p>
             </div>
           ) : activeCaregivers.length > 0 ? (
             <div className="grid grid-cols-1 gap-4">
@@ -312,12 +312,12 @@ export default function CaregiverAccessView() {
                       <div className="flex items-center gap-2.5">
                         <h3 className="text-sm font-extrabold text-[#1E293B]">{cg.name}</h3>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Active Access
+                          Active
                         </span>
                       </div>
                       <p className="text-xs text-[#64748B] mt-0.5">{cg.relationship} • {cg.email}</p>
                       <span className="text-[10px] text-gray-400 block mt-1">
-                        Connected {new Date(cg.createdAt).toLocaleDateString()}
+                        Connected on {new Date(cg.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
@@ -331,7 +331,7 @@ export default function CaregiverAccessView() {
                         onChange={() => handleTogglePermission(cg.id, cg.permissions, 'medications')}
                         className="rounded text-[#6B8E7B] focus:ring-[#6B8E7B]"
                       />
-                      <span className="text-[#1E293B] font-semibold">Medicine Logs</span>
+                      <span className="text-[#1E293B] font-semibold">Medicine Times</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer text-xs">
@@ -361,7 +361,7 @@ export default function CaregiverAccessView() {
                       onClick={() => setRevokeTarget({ id: cg.id, name: cg.name })}
                       className="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
                     >
-                      Revoke Access
+                      Remove Access
                     </button>
                   </div>
                 </div>
@@ -370,9 +370,9 @@ export default function CaregiverAccessView() {
           ) : (
             <div className="bg-white rounded-3xl p-8 border border-dashed border-gray-200 text-center space-y-2">
               <Users className="w-8 h-8 text-gray-300 mx-auto" />
-              <h3 className="text-sm font-bold text-[#1E293B]">No active caregivers authorized</h3>
+              <h3 className="text-sm font-bold text-[#1E293B]">No helpers connected yet</h3>
               <p className="text-xs text-[#64748B]">
-                Invite a family member, doctor, or nurse to grant them secure read-only visibility into your routine.
+                Invite a family member, helper, or doctor so they can see your medicines and meals.
               </p>
             </div>
           )}
@@ -381,7 +381,7 @@ export default function CaregiverAccessView() {
         {/* Pending Invitations Section */}
         {pendingInvitations.length > 0 && (
           <div className="space-y-3 pt-4 border-t border-gray-200">
-            <h2 className="text-sm font-extrabold text-[#1E293B]">Pending Invitations</h2>
+            <h2 className="text-sm font-extrabold text-[#1E293B]">Invitations Waiting for Reply</h2>
 
             <div className="grid grid-cols-1 gap-3">
               {pendingInvitations.map((inv) => (
@@ -393,12 +393,12 @@ export default function CaregiverAccessView() {
                     <div className="flex items-center gap-2">
                       <h4 className="text-xs font-bold text-[#1E293B]">{inv.name}</h4>
                       <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
-                        Pending Confirmation
+                        Waiting for reply
                       </span>
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-0.5">{inv.relationship} • {inv.email}</p>
                     <span className="text-[10px] text-gray-400">
-                      Expires {new Date(inv.expiresAt).toLocaleDateString()}
+                      Link expires on {new Date(inv.expiresAt).toLocaleDateString()}
                     </span>
                   </div>
 
@@ -407,7 +407,7 @@ export default function CaregiverAccessView() {
                       onClick={() => setRevokeTarget({ id: inv.id, name: inv.name })}
                       className="px-3 py-1 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                     >
-                      Cancel Invite
+                      Cancel Invitation
                     </button>
                   </div>
                 </div>
@@ -421,7 +421,7 @@ export default function CaregiverAccessView() {
           <div className="space-y-3 pt-6 border-t border-gray-200">
             <div className="flex items-center gap-2 text-[#1E293B]">
               <UserCheck className="w-5 h-5 text-[#6B8E7B]" />
-              <h2 className="text-base font-extrabold">Members Who Granted You Caregiver Access</h2>
+              <h2 className="text-base font-extrabold">People Who Share Their Records With You</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -444,7 +444,7 @@ export default function CaregiverAccessView() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#EBF1ED] hover:bg-[#d8e6dc] text-[#6B8E7B] text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>View Medicines</span>
+                        <span>See Medicines</span>
                       </button>
                     )}
                     {p.permissions?.meals && (
@@ -453,7 +453,7 @@ export default function CaregiverAccessView() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF4E8] hover:bg-[#f3e7cf] text-[#D9A441] text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>View Meal Plan</span>
+                        <span>See Meal Plan</span>
                       </button>
                     )}
                     {p.permissions?.foodDiary && (
@@ -462,7 +462,7 @@ export default function CaregiverAccessView() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#1E293B] text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>View Food Diary</span>
+                        <span>See Food Diary</span>
                       </button>
                     )}
                   </div>
@@ -483,8 +483,8 @@ export default function CaregiverAccessView() {
             
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="text-lg font-extrabold text-[#1E293B]">Invite Trusted Caregiver</h3>
-                <p className="text-xs text-[#64748B]">They will receive a secure authorization link</p>
+                <h3 className="text-lg font-extrabold text-[#1E293B]">Invite a Family Member or Helper</h3>
+                <p className="text-xs text-[#64748B]">They will get a private link to view your information</p>
               </div>
               <button
                 onClick={() => setIsInviteModalOpen(false)}
@@ -496,11 +496,11 @@ export default function CaregiverAccessView() {
 
             <form onSubmit={handleSendInvite} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-[#1E293B] block mb-1">Caregiver Full Name</label>
+                <label className="text-xs font-bold text-[#1E293B] block mb-1">Their Full Name</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Sarah Chen"
+                  placeholder="e.g. Priya Sharma"
                   value={inviteeName}
                   onChange={(e) => setInviteeName(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-[#6B8E7B]/50"
@@ -508,11 +508,11 @@ export default function CaregiverAccessView() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#1E293B] block mb-1">Email Address</label>
+                <label className="text-xs font-bold text-[#1E293B] block mb-1">Their Email Address</label>
                 <input
                   type="email"
                   required
-                  placeholder="e.g. sarah.chen@example.com"
+                  placeholder="e.g. priya@example.com"
                   value={inviteeEmail}
                   onChange={(e) => setInviteeEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-[#6B8E7B]/50"
@@ -520,7 +520,7 @@ export default function CaregiverAccessView() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#1E293B] block mb-1">Relationship</label>
+                <label className="text-xs font-bold text-[#1E293B] block mb-1">Who They Are to You</label>
                 <select
                   value={relationship}
                   onChange={(e) => setRelationship(e.target.value)}
@@ -528,14 +528,14 @@ export default function CaregiverAccessView() {
                 >
                   <option value="Family Member (Daughter/Son)">Family Member (Daughter/Son)</option>
                   <option value="Spouse / Partner">Spouse / Partner</option>
-                  <option value="Registered Nurse">Registered Nurse</option>
-                  <option value="Primary Care Physician">Primary Care Physician</option>
+                  <option value="Registered Nurse">Nurse</option>
+                  <option value="Primary Care Physician">Doctor</option>
                   <option value="Trusted Friend">Trusted Friend</option>
                 </select>
               </div>
 
               <div className="pt-2 border-t border-gray-100">
-                <span className="text-xs font-bold text-[#1E293B] block mb-2">Granted Permissions:</span>
+                <span className="text-xs font-bold text-[#1E293B] block mb-2">Choose what they can see:</span>
                 <div className="space-y-2 text-xs">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -544,7 +544,7 @@ export default function CaregiverAccessView() {
                       onChange={(e) => setPermMeds(e.target.checked)}
                       className="rounded text-[#6B8E7B]"
                     />
-                    <span>View Daily Medication Adherence Logs</span>
+                    <span>See daily medicine schedule and taken doses</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -553,7 +553,7 @@ export default function CaregiverAccessView() {
                       onChange={(e) => setPermMeals(e.target.checked)}
                       className="rounded text-[#6B8E7B]"
                     />
-                    <span>View Confirmed Weekly Meal Plans</span>
+                    <span>See weekly meal plans</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -562,7 +562,7 @@ export default function CaregiverAccessView() {
                       onChange={(e) => setPermFoodDiary(e.target.checked)}
                       className="rounded text-[#6B8E7B]"
                     />
-                    <span>View Daily Food Diary Records</span>
+                    <span>See daily food diary entries</span>
                   </label>
                 </div>
               </div>
@@ -572,7 +572,7 @@ export default function CaregiverAccessView() {
                 disabled={submittingInvite}
                 className="w-full py-3 rounded-xl bg-[#6B8E7B] hover:bg-[#567564] text-white text-xs font-bold transition-colors cursor-pointer mt-2 disabled:opacity-50"
               >
-                {submittingInvite ? 'Generating Secure Invitation...' : 'Create Secure Invitation'}
+                {submittingInvite ? 'Creating invitation...' : 'Send Invitation'}
               </button>
             </form>
 
@@ -591,7 +591,7 @@ export default function CaregiverAccessView() {
             </div>
 
             <div className="text-center">
-              <h3 className="text-base font-extrabold text-[#1E293B]">Caregiver Invitation Created</h3>
+              <h3 className="text-base font-extrabold text-[#1E293B]">Invitation Created Successfully</h3>
               <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
                 {inviteResult.deliveryNotice}
               </p>
@@ -599,7 +599,7 @@ export default function CaregiverAccessView() {
 
             <div className="p-3 bg-[#F8FAF7] rounded-xl border border-gray-200 space-y-2">
               <span className="text-[10px] font-bold text-[#64748B] uppercase block">
-                Single-Use Authorization Link:
+                Special Invitation Link:
               </span>
               <p className="text-[11px] font-mono text-[#1E293B] break-all bg-white p-2 rounded border border-gray-100">
                 {inviteResult.inviteUrl}
@@ -610,7 +610,7 @@ export default function CaregiverAccessView() {
                 className="w-full py-2 bg-[#1E293B] hover:bg-slate-800 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedLink ? 'Link Copied!' : 'Copy Invitation Link'}</span>
+                <span>{copiedLink ? 'Link Copied!' : 'Copy Link'}</span>
               </button>
             </div>
 
@@ -635,9 +635,9 @@ export default function CaregiverAccessView() {
             </div>
 
             <div className="text-center">
-              <h3 className="text-lg font-extrabold text-[#1E293B]">Accept Caregiver Access</h3>
+              <h3 className="text-lg font-extrabold text-[#1E293B]">Accept Helper Invitation</h3>
               <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                <strong>{acceptModalData.ownerName}</strong> has invited you to connect as a trusted {acceptModalData.relationship}.
+                <strong>{acceptModalData.ownerName}</strong> has invited you to view their health updates as their {acceptModalData.relationship}.
               </p>
             </div>
 
@@ -648,9 +648,9 @@ export default function CaregiverAccessView() {
             )}
 
             <div className="p-3 bg-[#F8FAF7] rounded-xl border border-gray-100 space-y-1.5 text-xs">
-              <span className="font-bold text-[#1E293B] block">Requested Authorized Modules:</span>
+              <span className="font-bold text-[#1E293B] block">What they want to share with you:</span>
               <ul className="list-disc pl-4 space-y-0.5 text-[#64748B] text-[11px]">
-                {acceptModalData.permissions?.medications && <li>Medication Adherence Tracking</li>}
+                {acceptModalData.permissions?.medications && <li>Daily Medicine Times & Taken Doses</li>}
                 {acceptModalData.permissions?.meals && <li>Weekly Meal Plans</li>}
                 {acceptModalData.permissions?.foodDiary && <li>Daily Food Diary Entries</li>}
               </ul>
@@ -665,7 +665,7 @@ export default function CaregiverAccessView() {
                   className="rounded text-[#6B8E7B] mt-0.5"
                 />
                 <span className="text-[#1E293B] font-semibold text-[11px] leading-snug">
-                  I consent to view these authorized wellness records strictly for trusted caregiver support and understand access can be revoked by the patient at any time.
+                  I agree to view these records only to help support this person, and I understand they can remove my access at any time.
                 </span>
               </label>
             </div>
@@ -685,7 +685,7 @@ export default function CaregiverAccessView() {
                 disabled={!acceptConsent || accepting}
                 className="flex-1 py-2.5 rounded-xl bg-[#6B8E7B] hover:bg-[#567564] text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
               >
-                {accepting ? 'Accepting...' : 'Confirm & Connect'}
+                {accepting ? 'Accepting...' : 'Accept & Connect'}
               </button>
             </div>
           </div>
@@ -703,9 +703,9 @@ export default function CaregiverAccessView() {
             </div>
 
             <div>
-              <h3 className="text-base font-extrabold text-[#1E293B]">Revoke Caregiver Access?</h3>
+              <h3 className="text-base font-extrabold text-[#1E293B]">Remove Helper Access?</h3>
               <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                This will immediately invalidate viewing permissions for <strong>{revokeTarget.name}</strong> and terminate external sessions.
+                This will immediately stop sharing your health records with <strong>{revokeTarget.name}</strong>.
               </p>
             </div>
 
@@ -721,7 +721,7 @@ export default function CaregiverAccessView() {
                 disabled={revoking}
                 className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white transition-colors cursor-pointer"
               >
-                {revoking ? 'Revoking...' : 'Revoke Access'}
+                {revoking ? 'Removing...' : 'Remove Access'}
               </button>
             </div>
           </div>
@@ -737,10 +737,10 @@ export default function CaregiverAccessView() {
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div>
                 <h3 className="text-lg font-extrabold text-[#1E293B]">
-                  Shared Patient Records: {activePatientViewer.patient.patientName}
+                  Shared Health Records: {activePatientViewer.patient.patientName}
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Viewing authorized {activePatientViewer.moduleName} module (Read-Only)
+                  Viewing {activePatientViewer.moduleName} (View Only)
                 </p>
               </div>
               <button
@@ -775,7 +775,7 @@ export default function CaregiverAccessView() {
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-gray-500">No active medications scheduled.</p>
+                      <p className="text-xs text-gray-500">No medicines scheduled yet.</p>
                     )}
                   </div>
                 )}
@@ -793,7 +793,7 @@ export default function CaregiverAccessView() {
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-gray-500">No meals logged for today.</p>
+                      <p className="text-xs text-gray-500">No meals recorded for today.</p>
                     )}
                   </div>
                 )}
@@ -808,14 +808,14 @@ export default function CaregiverAccessView() {
                 )}
               </div>
             ) : (
-              <p className="text-xs text-gray-500">No data available for this module.</p>
+              <p className="text-xs text-gray-500">No information available for this section.</p>
             )}
 
             <button
               onClick={() => setActivePatientViewer(null)}
               className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-bold text-[#1E293B] rounded-xl"
             >
-              Close Viewer
+              Close
             </button>
           </div>
         </div>

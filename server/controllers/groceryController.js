@@ -11,6 +11,13 @@ const {
   canConvert,
   canonicalizeUnit,
   deductPantryStock,
+  PURCHASE_CATEGORIES,
+  PURCHASE_FREQUENCIES,
+  getPurchaseCategory,
+  getPurchaseFrequency,
+  getShelfLifeInfo,
+  getNextSuggestedPurchase,
+  getCategoryMetadata,
 } = require('../utils/unitConverter');
 
 /**
@@ -174,11 +181,12 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
 
     // 5. Aggregate ingredients from active meal plan
     // Standard scaling: 7-day meal plan represents 1 week.
-    // Monthly requirement = 4 weeks * householdSize.
-    const MONTH_WEEKS_MULTIPLIER = 4;
-    const totalScaleFactor = MONTH_WEEKS_MULTIPLIER * householdSize;
+    // Bulk staples are scaled for monthly provision (4 weeks * householdSize).
+    // Fresh produce is kept at short-term weekly quantity (1 week * householdSize) to prevent spoilage.
+    // Refill/occasional spices and condiments are checked against pantry low-stock status.
+    const WEEKS_IN_MONTH = 4;
 
-    // Map: normKey -> { name, category, totalBaseQuantity, unitType, originalUnit, count }
+    // Map: normKey -> { name, category, purchaseCategory, purchaseFrequency, shelfLifeDays, shelfLifeLabel, weeklyBaseQuantity, monthlyBaseQuantity, unitType, sampleUnit }
     const ingredientAggregation = new Map();
 
     for (const day of activeMealPlan.days) {
@@ -199,36 +207,52 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
           // Convert to base units (e.g. grams, ml, or pieces)
           const baseData = toBaseQuantity(parsed.quantity, parsed.unit);
 
-          // Multiply by household size & monthly weeks
-          const scaledBaseQuantity = baseData.baseQuantity * totalScaleFactor;
+          // Weekly base quantity scaled by household size
+          const weeklyBaseQuantity = baseData.baseQuantity * householdSize;
+          const monthlyBaseQuantity = weeklyBaseQuantity * WEEKS_IN_MONTH;
+
+          const purchaseCategory = getPurchaseCategory(cleanName);
+          const purchaseFrequency = getPurchaseFrequency(purchaseCategory);
+          const shelfLife = getShelfLifeInfo(cleanName, purchaseCategory);
 
           if (!ingredientAggregation.has(normKey)) {
             ingredientAggregation.set(normKey, {
               name: cleanName,
               category: categorizeIngredient(cleanName),
-              totalBaseQuantity: scaledBaseQuantity,
+              purchaseCategory,
+              purchaseFrequency,
+              shelfLifeDays: shelfLife.days,
+              shelfLifeLabel: shelfLife.label,
+              weeklyBaseQuantity,
+              monthlyBaseQuantity,
               unitType: baseData.unitType,
               sampleUnit: parsed.unit,
             });
           } else {
             const current = ingredientAggregation.get(normKey);
-            // If same unit type, sum base quantity
+            // If same unit type, sum base quantities
             if (current.unitType === baseData.unitType) {
-              current.totalBaseQuantity += scaledBaseQuantity;
+              current.weeklyBaseQuantity += weeklyBaseQuantity;
+              current.monthlyBaseQuantity += monthlyBaseQuantity;
             } else {
               // Different unit type for same ingredient (e.g. pieces vs grams)
-              // Keep both separately by distinct key
               const alternateKey = `${normKey}_${baseData.unitType}`;
               if (!ingredientAggregation.has(alternateKey)) {
                 ingredientAggregation.set(alternateKey, {
                   name: cleanName,
                   category: categorizeIngredient(cleanName),
-                  totalBaseQuantity: scaledBaseQuantity,
+                  purchaseCategory,
+                  purchaseFrequency,
+                  shelfLifeDays: shelfLife.days,
+                  shelfLifeLabel: shelfLife.label,
+                  weeklyBaseQuantity,
+                  monthlyBaseQuantity,
                   unitType: baseData.unitType,
                   sampleUnit: parsed.unit,
                 });
               } else {
-                ingredientAggregation.get(alternateKey).totalBaseQuantity += scaledBaseQuantity;
+                ingredientAggregation.get(alternateKey).weeklyBaseQuantity += weeklyBaseQuantity;
+                ingredientAggregation.get(alternateKey).monthlyBaseQuantity += monthlyBaseQuantity;
               }
             }
           }
@@ -243,48 +267,121 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
       pantryMap.set(pKey, p);
     }
 
-    // 7. Build calculated grocery item list with pantry deduction & unit mismatch handling
+    // 7. Build calculated grocery item list with pantry deduction & frequency intelligence
     const generatedItems = [];
 
     for (const [key, agg] of ingredientAggregation.entries()) {
-      // Find matching pantry item
-      // Try direct key or base name without unitType suffix
+      // Find matching pantry item (direct key or fuzzy match)
       const baseKey = key.split('_')[0];
-      const matchingPantry = pantryMap.get(baseKey);
+      let matchingPantry = pantryMap.get(baseKey);
+      if (!matchingPantry) {
+        for (const [pKey, pDoc] of pantryMap.entries()) {
+          if (baseKey.includes(pKey) || pKey.includes(baseKey)) {
+            matchingPantry = pDoc;
+            break;
+          }
+        }
+      }
+
+      const weeklyFormatted = formatFromBase(agg.weeklyBaseQuantity, agg.unitType, agg.sampleUnit);
+      const monthlyFormatted = formatFromBase(agg.monthlyBaseQuantity, agg.unitType, agg.sampleUnit);
 
       let requiredQuantity = 0;
       let requiredUnit = '';
+      let weeklyQuantity = weeklyFormatted.quantity;
+      let weeklyUnit = weeklyFormatted.unit;
+      let monthlyProjectedQuantity = monthlyFormatted.quantity;
       let pantryQuantity = 0;
       let pantryUnit = '';
       let neededQuantity = 0;
       let neededUnit = '';
       let unitMismatch = false;
       let unitMismatchMessage = '';
+      let isSufficientlyStocked = false;
 
-      // Format required quantity from base
-      const formattedReq = formatFromBase(agg.totalBaseQuantity, agg.unitType, agg.sampleUnit);
-      requiredQuantity = formattedReq.quantity;
-      requiredUnit = formattedReq.unit;
+      const isBulk = agg.purchaseCategory === 'bulk';
+      const isFresh = agg.purchaseCategory === 'fresh';
+      const isRefill = agg.purchaseCategory === 'refill';
 
-      if (matchingPantry && matchingPantry.quantity > 0 && matchingPantry.status !== 'used_up') {
-        pantryUnit = matchingPantry.unit;
-        pantryQuantity = matchingPantry.quantity;
+      if (isBulk) {
+        // Bulk items (rice, atta, dal, oil, sugar): estimated monthly consumption
+        requiredQuantity = monthlyFormatted.quantity;
+        requiredUnit = monthlyFormatted.unit;
 
-        const deduction = deductPantryStock(
-          requiredQuantity,
-          requiredUnit,
-          pantryQuantity,
-          pantryUnit
-        );
+        if (matchingPantry && matchingPantry.quantity > 0 && matchingPantry.status !== 'used_up') {
+          pantryUnit = matchingPantry.unit;
+          pantryQuantity = matchingPantry.quantity;
 
-        neededQuantity = deduction.neededQuantity;
-        neededUnit = deduction.neededUnit;
-        unitMismatch = deduction.unitMismatch;
-        unitMismatchMessage = deduction.unitMismatchMessage;
+          const deduction = deductPantryStock(
+            requiredQuantity,
+            requiredUnit,
+            pantryQuantity,
+            pantryUnit
+          );
+
+          neededQuantity = deduction.neededQuantity;
+          neededUnit = deduction.neededUnit;
+          unitMismatch = deduction.unitMismatch;
+          unitMismatchMessage = deduction.unitMismatchMessage;
+          isSufficientlyStocked = deduction.neededQuantity === 0 && !unitMismatch;
+        } else {
+          neededQuantity = requiredQuantity;
+          neededUnit = requiredUnit;
+          isSufficientlyStocked = false;
+        }
+      } else if (isFresh) {
+        // Fresh items (vegetables, fruits, milk, bread): short-term quantities based on upcoming meals (1 week)
+        requiredQuantity = weeklyFormatted.quantity;
+        requiredUnit = weeklyFormatted.unit;
+
+        if (matchingPantry && matchingPantry.quantity > 0 && matchingPantry.status !== 'used_up') {
+          pantryUnit = matchingPantry.unit;
+          pantryQuantity = matchingPantry.quantity;
+
+          const deduction = deductPantryStock(
+            requiredQuantity,
+            requiredUnit,
+            pantryQuantity,
+            pantryUnit
+          );
+
+          neededQuantity = deduction.neededQuantity;
+          neededUnit = deduction.neededUnit;
+          unitMismatch = deduction.unitMismatch;
+          unitMismatchMessage = deduction.unitMismatchMessage;
+          isSufficientlyStocked = deduction.neededQuantity === 0 && !unitMismatch;
+        } else {
+          neededQuantity = requiredQuantity;
+          neededUnit = requiredUnit;
+          isSufficientlyStocked = false;
+        }
       } else {
-        // Not in pantry or pantry item used up
-        neededQuantity = requiredQuantity;
-        neededUnit = requiredUnit;
+        // Refill items (spices, sauces, snacks, household):
+        // Suggested when stock is low, used up, or not present in pantry
+        requiredQuantity = weeklyFormatted.quantity;
+        requiredUnit = weeklyFormatted.unit;
+
+        if (matchingPantry) {
+          pantryUnit = matchingPantry.unit;
+          pantryQuantity = matchingPantry.quantity;
+
+          if (matchingPantry.status === 'low_stock' || matchingPantry.quantity <= 0) {
+            // Low stock or used up: user needs a refill pack
+            neededQuantity = Math.max(weeklyFormatted.quantity, 1);
+            neededUnit = weeklyFormatted.unit;
+            isSufficientlyStocked = false;
+          } else {
+            // Already available in pantry; spices last for months
+            neededQuantity = 0;
+            neededUnit = weeklyFormatted.unit;
+            isSufficientlyStocked = true;
+          }
+        } else {
+          // Not recorded in pantry: suggest initial purchase
+          neededQuantity = weeklyFormatted.quantity;
+          neededUnit = weeklyFormatted.unit;
+          isSufficientlyStocked = false;
+        }
       }
 
       // Check preservation from previous generation
@@ -304,20 +401,40 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
           neededQuantity = existingStatus.neededQuantity;
           neededUnit = existingStatus.neededUnit;
           notes = existingStatus.notes || '';
+          if (neededQuantity === 0) isSufficientlyStocked = true;
         }
       }
+
+      const nextSuggestedPurchase = getNextSuggestedPurchase(
+        agg.purchaseCategory,
+        agg.shelfLifeDays,
+        neededQuantity,
+        isSufficientlyStocked
+      );
 
       generatedItems.push({
         name: agg.name,
         category: agg.category,
+        purchaseCategory: agg.purchaseCategory,
+        purchaseFrequency: agg.purchaseFrequency,
+        preferredQuantity: requiredQuantity,
+        weeklyQuantity,
+        weeklyUnit,
+        monthlyProjectedQuantity,
         requiredQuantity,
         requiredUnit,
         pantryQuantity,
         pantryUnit,
+        currentStock: pantryQuantity,
+        currentStockUnit: pantryUnit,
         neededQuantity,
         neededUnit,
         unitMismatch,
         unitMismatchMessage,
+        shelfLifeDays: agg.shelfLifeDays,
+        shelfLifeLabel: agg.shelfLifeLabel,
+        nextSuggestedPurchase,
+        isSufficientlyStocked,
         isPurchased,
         purchasedAt,
         isUserAdded: false,
@@ -326,15 +443,49 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
       });
     }
 
-    // 8. Re-attach user-added custom items
-    const allFinalItems = [...generatedItems, ...existingUserAdded];
+    // 8. Re-attach user-added custom items and enrich with purchase metadata if needed
+    const normalizedUserAdded = existingUserAdded.map((item) => {
+      const pCat = item.purchaseCategory || getPurchaseCategory(item.name);
+      const pFreq = item.purchaseFrequency || getPurchaseFrequency(pCat);
+      const shelf = getShelfLifeInfo(item.name, pCat);
+      const isStocked = item.neededQuantity === 0;
+      return {
+        ...item,
+        purchaseCategory: pCat,
+        purchaseFrequency: pFreq,
+        preferredQuantity: item.preferredQuantity || item.requiredQuantity || item.neededQuantity || 1,
+        weeklyQuantity: item.weeklyQuantity || item.neededQuantity || 1,
+        weeklyUnit: item.weeklyUnit || item.neededUnit || item.requiredUnit || 'piece',
+        monthlyProjectedQuantity: item.monthlyProjectedQuantity || (pCat === 'bulk' ? (item.neededQuantity || 1) : (item.neededQuantity || 1) * WEEKS_IN_MONTH),
+        shelfLifeDays: item.shelfLifeDays || shelf.days,
+        shelfLifeLabel: item.shelfLifeLabel || shelf.label,
+        currentStock: item.currentStock || item.pantryQuantity || 0,
+        currentStockUnit: item.currentStockUnit || item.pantryUnit || '',
+        nextSuggestedPurchase: item.nextSuggestedPurchase || getNextSuggestedPurchase(pCat, shelf.days, item.neededQuantity, isStocked),
+        isSufficientlyStocked: item.isSufficientlyStocked ?? isStocked,
+      };
+    });
+
+    const allFinalItems = [...generatedItems, ...normalizedUserAdded];
 
     // 9. Compute budget values and preserve recorded shopping bills
     const existingBills = existingPlan?.budget?.recordedBills || [];
     const monthlyBudget = profile?.monthlyFoodBudget || 10000;
     const weeklyMealPlanCost = activeMealPlan?.summary?.weeklyEstimatedCost || 2500;
-    const plannedSpending = Math.round(weeklyMealPlanCost * 4);
+    const plannedSpending = Math.round(weeklyMealPlanCost * WEEKS_IN_MONTH);
     const actualSpending = existingBills.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+
+    // Estimate weekly fresh and monthly bulk budget shares
+    const weeklyFreshBudgetEstimated = Math.round(weeklyMealPlanCost * 0.6);
+    const monthlyBulkBudgetEstimated = Math.round(monthlyBudget * 0.3);
+
+    const assumptions = {
+      plannedWeeks: 1,
+      totalWeeksInMonth: WEEKS_IN_MONTH,
+      assumptionNote: `Monthly grocery estimate projects the active 1-week meal plan across 4 weeks for a household of ${householdSize}. Bulk staples (rice, atta, dal, oil, sugar) are estimated for a full 4-week provision, while fresh produce (vegetables, fruits, milk, bread) is planned in 7-day weekly batches to prevent spoilage. Future weeks assume consistent nutritional patterns.`,
+      weeklyFreshBudgetEstimated,
+      monthlyBulkBudgetEstimated,
+    };
 
     // 10. Save or update MonthlyGroceryPlan
     let plan = existingPlan;
@@ -344,6 +495,7 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
         month: targetMonth,
         householdSize,
         sourceMealPlanId: activeMealPlan._id,
+        assumptions,
         items: allFinalItems,
         budget: {
           monthlyBudget,
@@ -355,6 +507,7 @@ const syncGroceryPlanInternal = async (userId, targetMonthInput) => {
     } else {
       plan.householdSize = householdSize;
       plan.sourceMealPlanId = activeMealPlan._id;
+      plan.assumptions = assumptions;
       plan.items = allFinalItems;
       plan.budget = {
         monthlyBudget,
@@ -407,7 +560,18 @@ exports.generateOrRefreshMonthlyPlan = async (req, res) => {
  */
 exports.addCustomGroceryItem = async (req, res) => {
   try {
-    const { month, name, category, quantity, unit, notes } = req.body;
+    const {
+      month,
+      name,
+      category,
+      purchaseCategory,
+      purchaseFrequency,
+      quantity,
+      unit,
+      preferredQuantity,
+      shelfLifeDays,
+      notes,
+    } = req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({
@@ -436,6 +600,11 @@ exports.addCustomGroceryItem = async (req, res) => {
     const parsedQty = Math.max(0, parseFloat(quantity) || 1);
     const resolvedUnit = canonicalizeUnit(unit || 'piece');
     const resolvedCategory = category || categorizeIngredient(trimmedName);
+    const resolvedPurchaseCategory =
+      purchaseCategory || getPurchaseCategory(trimmedName);
+    const resolvedPurchaseFreq =
+      purchaseFrequency || getPurchaseFrequency(resolvedPurchaseCategory);
+    const shelfLife = getShelfLifeInfo(trimmedName, resolvedPurchaseCategory);
 
     // Check if user has this item in pantry
     const matchingPantry = await PantryItem.findOne({
@@ -459,15 +628,36 @@ exports.addCustomGroceryItem = async (req, res) => {
       }
     }
 
+    const isStocked = neededQty === 0;
+    const nextSuggestedPurchase = getNextSuggestedPurchase(
+      resolvedPurchaseCategory,
+      shelfLifeDays ? Number(shelfLifeDays) : shelfLife.days,
+      neededQty,
+      isStocked
+    );
+
     const newItem = {
       name: trimmedName,
       category: resolvedCategory,
+      purchaseCategory: resolvedPurchaseCategory,
+      purchaseFrequency: resolvedPurchaseFreq,
+      preferredQuantity: parseFloat(preferredQuantity) || parsedQty,
+      weeklyQuantity: parsedQty,
+      weeklyUnit: resolvedUnit,
+      monthlyProjectedQuantity:
+        resolvedPurchaseCategory === 'bulk' ? parsedQty : parsedQty * 4,
       requiredQuantity: parsedQty,
       requiredUnit: resolvedUnit,
       pantryQuantity: pantryQty,
       pantryUnit: pantryUnit,
+      currentStock: pantryQty,
+      currentStockUnit: pantryUnit,
       neededQuantity: neededQty,
       neededUnit: resolvedUnit,
+      shelfLifeDays: shelfLifeDays ? Number(shelfLifeDays) : shelfLife.days,
+      shelfLifeLabel: shelfLife.label,
+      nextSuggestedPurchase,
+      isSufficientlyStocked: isStocked,
       unitMismatch: false,
       isPurchased: false,
       isUserAdded: true,
@@ -494,14 +684,25 @@ exports.addCustomGroceryItem = async (req, res) => {
 };
 
 /**
- * @desc    Edit a grocery item (quantity, unit, category, notes)
+ * @desc    Edit a grocery item (quantity, unit, category, purchase category, notes)
  * @route   PUT /api/grocery/items/:itemId
  * @access  Private
  */
 exports.updateGroceryItem = async (req, res) => {
   try {
     const { itemId } = req.params;
-    const { month, name, category, neededQuantity, neededUnit, notes } = req.body;
+    const {
+      month,
+      name,
+      category,
+      purchaseCategory,
+      purchaseFrequency,
+      neededQuantity,
+      neededUnit,
+      preferredQuantity,
+      shelfLifeDays,
+      notes,
+    } = req.body;
 
     const targetMonth = month || getCurrentMonthStr();
     const plan = await MonthlyGroceryPlan.findOne({
@@ -526,15 +727,32 @@ exports.updateGroceryItem = async (req, res) => {
 
     if (name !== undefined) item.name = name.trim();
     if (category !== undefined) item.category = category;
+    if (purchaseCategory !== undefined) {
+      item.purchaseCategory = purchaseCategory;
+      if (!purchaseFrequency) {
+        item.purchaseFrequency = getPurchaseFrequency(purchaseCategory);
+      }
+    }
+    if (purchaseFrequency !== undefined) item.purchaseFrequency = purchaseFrequency;
+    if (preferredQuantity !== undefined) item.preferredQuantity = Math.max(0, parseFloat(preferredQuantity) || 0);
+    if (shelfLifeDays !== undefined) item.shelfLifeDays = Math.max(1, parseInt(shelfLifeDays, 10) || 30);
     if (neededQuantity !== undefined) {
       item.neededQuantity = Math.max(0, parseFloat(neededQuantity) || 0);
       item.isUserEdited = true;
+      item.isSufficientlyStocked = item.neededQuantity === 0;
     }
     if (neededUnit !== undefined) {
       item.neededUnit = canonicalizeUnit(neededUnit);
       item.isUserEdited = true;
     }
     if (notes !== undefined) item.notes = notes.trim();
+
+    item.nextSuggestedPurchase = getNextSuggestedPurchase(
+      item.purchaseCategory,
+      item.shelfLifeDays,
+      item.neededQuantity,
+      item.isSufficientlyStocked
+    );
 
     await plan.save();
 
@@ -703,6 +921,9 @@ exports.addItemToPantry = async (req, res) => {
         existingPantry.quantity += qtyToAdd;
       }
       existingPantry.status = 'available';
+      if (item.purchaseCategory) existingPantry.purchaseCategory = item.purchaseCategory;
+      if (item.shelfLifeDays) existingPantry.shelfLifeDays = item.shelfLifeDays;
+      if (item.shelfLifeLabel) existingPantry.shelfLifeLabel = item.shelfLifeLabel;
       await existingPantry.save();
       pantryDoc = existingPantry;
     } else {
@@ -712,6 +933,9 @@ exports.addItemToPantry = async (req, res) => {
         quantity: qtyToAdd,
         unit: unitToAdd,
         category: item.category,
+        purchaseCategory: item.purchaseCategory || getPurchaseCategory(item.name),
+        shelfLifeDays: item.shelfLifeDays || 30,
+        shelfLifeLabel: item.shelfLifeLabel || '',
         status: 'available',
         notes: `Added from ${targetMonth} grocery plan`,
       });
@@ -724,6 +948,15 @@ exports.addItemToPantry = async (req, res) => {
     item.transferredToPantryAt = new Date();
     item.pantryQuantity = pantryDoc.quantity;
     item.pantryUnit = pantryDoc.unit;
+    item.currentStock = pantryDoc.quantity;
+    item.currentStockUnit = pantryDoc.unit;
+    item.isSufficientlyStocked = true;
+    item.nextSuggestedPurchase = getNextSuggestedPurchase(
+      item.purchaseCategory,
+      item.shelfLifeDays,
+      0,
+      true
+    );
     await plan.save();
 
     res.status(200).json({
@@ -1030,6 +1263,9 @@ exports.transferAllPurchasedToPantry = async (req, res) => {
           existingPantry.quantity += qtyToAdd;
         }
         existingPantry.status = 'available';
+        if (item.purchaseCategory) existingPantry.purchaseCategory = item.purchaseCategory;
+        if (item.shelfLifeDays) existingPantry.shelfLifeDays = item.shelfLifeDays;
+        if (item.shelfLifeLabel) existingPantry.shelfLifeLabel = item.shelfLifeLabel;
         await existingPantry.save();
         pantryDoc = existingPantry;
       } else {
@@ -1039,6 +1275,9 @@ exports.transferAllPurchasedToPantry = async (req, res) => {
           quantity: qtyToAdd,
           unit: unitToAdd,
           category: item.category,
+          purchaseCategory: item.purchaseCategory || getPurchaseCategory(item.name),
+          shelfLifeDays: item.shelfLifeDays || 30,
+          shelfLifeLabel: item.shelfLifeLabel || '',
           status: 'available',
           notes: `Batch transferred from ${targetMonth} grocery plan`,
         });
@@ -1048,6 +1287,15 @@ exports.transferAllPurchasedToPantry = async (req, res) => {
       item.transferredToPantryAt = new Date();
       item.pantryQuantity = pantryDoc.quantity;
       item.pantryUnit = pantryDoc.unit;
+      item.currentStock = pantryDoc.quantity;
+      item.currentStockUnit = pantryDoc.unit;
+      item.isSufficientlyStocked = true;
+      item.nextSuggestedPurchase = getNextSuggestedPurchase(
+        item.purchaseCategory,
+        item.shelfLifeDays,
+        0,
+        true
+      );
       transferredCount++;
     }
 

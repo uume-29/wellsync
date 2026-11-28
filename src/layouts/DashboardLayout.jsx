@@ -3,20 +3,20 @@ import { NavLink, Outlet, useNavigate, Link, useLocation } from 'react-router-do
 import { 
   Home, User, Utensils, BookOpen, ShoppingCart, Pill, Users, 
   Sparkles, Activity, LogOut, Menu, X, Leaf, RefreshCw, ExternalLink,
-  ChevronRight, ShieldCheck, Bell, Sparkle
+  ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const routeTitleMap = {
-  '/dashboard': { title: 'Overview', subtitle: 'Your personalized wellness summary & daily habits' },
-  '/dashboard/profile': { title: 'My Profile', subtitle: 'Dietary preferences, budget targets & wellness goals' },
-  '/dashboard/meals': { title: 'Meal Planner', subtitle: 'Allergy-aware, budget-optimized weekly nutrition' },
-  '/dashboard/food-diary': { title: 'Food Diary', subtitle: 'Multimodal nutrient tracking & visual meal journal' },
-  '/dashboard/groceries': { title: 'Grocery List', subtitle: 'Smart shopping list organized by aisle & weekly budget' },
-  '/dashboard/medicines': { title: 'Medicine Tracker', subtitle: 'Daily supplement & medication adherence schedules' },
-  '/dashboard/caregiver': { title: 'Caregiver Access', subtitle: 'Privacy-first sharing with family & healthcare providers' },
-  '/dashboard/assistant': { title: 'AI Wellness Assistant', subtitle: 'Evidence-grounded answers with biomedical citations' },
-  '/dashboard/insights': { title: 'My Insights', subtitle: 'Holistic habit patterns & weekly health reflections' },
+  '/dashboard': { title: 'Home', subtitle: 'Your daily health summary and habits' },
+  '/dashboard/profile': { title: 'My Profile & Goals', subtitle: 'Your food choices, budget limits, and health goals' },
+  '/dashboard/meals': { title: 'Meal Planner', subtitle: 'Easy weekly meals that fit your diet and budget' },
+  '/dashboard/food-diary': { title: 'Food Diary', subtitle: 'Track what you eat with photos, barcodes, or text' },
+  '/dashboard/groceries': { title: 'Food Stock & Shopping', subtitle: 'See food at home and what you need to buy' },
+  '/dashboard/medicines': { title: 'Medicine Times', subtitle: 'See your daily medicines and mark each dose' },
+  '/dashboard/caregiver': { title: 'Family & Helper Access', subtitle: 'Choose what your family or helper can see' },
+  '/dashboard/assistant': { title: 'AI Health Assistant', subtitle: 'Ask health and food questions in simple words' },
+  '/dashboard/insights': { title: 'My Health Review', subtitle: 'See how your food, medicines, and budget connect' },
 };
 
 export default function DashboardLayout() {
@@ -28,7 +28,7 @@ export default function DashboardLayout() {
 
   const currentRouteMeta = routeTitleMap[location.pathname] || {
     title: 'Control Center',
-    subtitle: 'Manage your personal wellness journey'
+    subtitle: 'Manage your daily health'
   };
 
   const handleLogout = async () => {
@@ -45,32 +45,32 @@ export default function DashboardLayout() {
 
   const navGroups = [
     {
-      group: 'Core Hub',
+      group: 'Home & Profile',
       items: [
-        { to: '/dashboard', label: 'Overview', icon: Home, end: true },
+        { to: '/dashboard', label: 'Home', icon: Home, end: true },
         { to: '/dashboard/profile', label: 'My Profile & Goals', icon: User },
       ]
     },
     {
-      group: 'Nutrition & Food',
+      group: 'Food & Shopping',
       items: [
-        { to: '/dashboard/meals', label: 'Meal Planner', icon: Utensils, badge: 'Phase 2' },
+        { to: '/dashboard/meals', label: 'Meal Planner', icon: Utensils },
         { to: '/dashboard/food-diary', label: 'Food Diary', icon: BookOpen },
-        { to: '/dashboard/groceries', label: 'Grocery List', icon: ShoppingCart },
+        { to: '/dashboard/groceries', label: 'Food Stock & Shopping', icon: ShoppingCart },
       ]
     },
     {
-      group: 'Routine & Adherence',
+      group: 'Daily Care',
       items: [
-        { to: '/dashboard/medicines', label: 'Medicine Tracker', icon: Pill },
-        { to: '/dashboard/caregiver', label: 'Caregiver Access', icon: Users },
+        { to: '/dashboard/medicines', label: 'Medicine Times', icon: Pill },
+        { to: '/dashboard/caregiver', label: 'Family & Helper Access', icon: Users },
       ]
     },
     {
-      group: 'Intelligence',
+      group: 'Smart Help',
       items: [
-        { to: '/dashboard/assistant', label: 'AI Wellness Assistant', icon: Sparkles, highlight: true },
-        { to: '/dashboard/insights', label: 'My Insights', icon: Activity },
+        { to: '/dashboard/assistant', label: 'AI Health Assistant', icon: Sparkles, highlight: true },
+        { to: '/dashboard/insights', label: 'My Health Review', icon: Activity },
       ]
     }
   ];
@@ -81,27 +81,27 @@ export default function DashboardLayout() {
       {/* ============================================================ */}
       {/* DESKTOP SIDEBAR                                             */}
       {/* ============================================================ */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-white border-r border-gray-200/90 shrink-0 sticky top-0 h-screen shadow-2xs z-30">
+      <aside className="hidden md:flex md:w-64 lg:w-68 flex-col bg-white border-r border-gray-200/80 shrink-0 sticky top-0 h-screen shadow-2xs z-30">
         
         {/* Brand Header */}
-        <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+        <div className="p-5 lg:p-6 border-b border-gray-100 flex items-center justify-between">
           <Link 
             to="/dashboard" 
-            className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8E7B]/50 rounded-xl"
+            className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8E7B]/50 rounded-xl"
             aria-label="WellSync Dashboard Home"
           >
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-[#EBF1ED] to-[#FAF4E8] border border-[#6B8E7B]/20 group-hover:border-[#6B8E7B]/40 group-hover:scale-105 transition-all duration-300 shadow-2xs">
-              <Leaf className="w-5 h-5 text-[#6B8E7B] transform -translate-x-0.5 -translate-y-0.5" />
+            <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-[#EBF1ED] to-[#FAF4E8] border border-[#6B8E7B]/20 group-hover:border-[#6B8E7B]/40 group-hover:scale-105 transition-all duration-300 shadow-2xs">
+              <Leaf className="w-4.5 h-4.5 text-[#6B8E7B] transform -translate-x-0.5 -translate-y-0.5" />
               <RefreshCw className="w-3.5 h-3.5 text-[#D9A441] absolute transform translate-x-1 translate-y-1 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-xl font-extrabold tracking-tight text-[#1E293B] block leading-none">
-                Well<span className="text-[#6B8E7B]">Sync</span>
+              <span className="text-xl font-black tracking-tight text-[#17201B] block leading-none">
+                wellsync<span className="text-[#6B8E7B]">.</span>
               </span>
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B8E7B]">
-                  Workspace Sync
+                  Workspace Active
                 </span>
               </div>
             </div>
@@ -187,7 +187,7 @@ export default function DashboardLayout() {
             className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold text-[#64748B] hover:text-red-700 bg-white hover:bg-red-50 border border-gray-200 hover:border-red-200 rounded-xl transition-all duration-200 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 shadow-2xs"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>{loggingOut ? 'Signing out...' : 'Sign Out'}</span>
+            <span>{loggingOut ? 'Logging out...' : 'Log Out'}</span>
           </button>
         </div>
       </aside>
@@ -234,7 +234,7 @@ export default function DashboardLayout() {
               to="/"
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B8E7B] bg-[#EBF1ED] px-2.5 py-1 rounded-lg"
             >
-              <span>Public Landing</span>
+              <span>Visit Home Page</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
@@ -279,7 +279,7 @@ export default function DashboardLayout() {
               className="w-full flex items-center justify-center gap-2 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>Log Out</span>
             </button>
           </div>
         </div>
@@ -312,21 +312,21 @@ export default function DashboardLayout() {
 
             <div className="flex items-center gap-2 text-xs text-[#64748B] bg-[#F8FAF7] px-3.5 py-1.5 rounded-full border border-gray-200/80 shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Active Member: <strong className="text-[#1E293B] font-bold">{user?.name}</strong></span>
+              <span>Logged in as: <strong className="text-[#1E293B] font-bold">{user?.name}</strong></span>
             </div>
 
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#1E293B] px-3 py-1.5 rounded-xl hover:bg-gray-100/80 transition-all border border-gray-200/70 shadow-2xs"
             >
-              <span>Public Landing</span>
+              <span>Visit Home Page</span>
               <ExternalLink className="w-3 h-3 opacity-60" />
             </Link>
           </div>
         </header>
 
         {/* Child Page Render Area */}
-        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto animate-fade-slide-up">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-fade-slide-up">
           <Outlet />
         </div>
       </main>

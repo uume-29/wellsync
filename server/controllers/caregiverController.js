@@ -487,21 +487,30 @@ const getPatientModuleData = async (req, res) => {
       }
 
       const today = new Date().toISOString().slice(0, 10);
-      const meds = await Medicine.find({ user: patientId, isActive: true }).select('name type dosage timing instructions');
+      const meds = await Medicine.find({ user: patientId, isActive: true }).select('name type dosage timing scheduleTime schedules instructions');
       const logs = await MedicineLog.find({ user: patientId, date: today });
-      const logsMap = {};
-      logs.forEach((l) => { logsMap[l.medicine.toString()] = l.status; });
+      const logsByKey = {};
+      logs.forEach((l) => {
+        if (l.scheduleTime) logsByKey[`${l.medicine.toString()}_${l.scheduleTime}`] = l.status;
+        logsByKey[l.medicine.toString()] = l.status;
+      });
 
       return res.status(200).json({
         success: true,
         patientName,
         module: 'medications',
-        data: meds.map((m) => ({
-          name: m.name,
-          dosage: m.dosage,
-          timing: m.timing,
-          status: logsMap[m._id.toString()] || 'pending',
-        })),
+        data: meds.map((m) => {
+          const schedules = Array.isArray(m.schedules) && m.schedules.length > 0
+            ? m.schedules
+            : [{ time: m.scheduleTime || '08:00 AM', timingSlot: m.timing || 'Morning', dosage: m.dosage }];
+          return {
+            name: m.name,
+            dosage: m.dosage,
+            timing: m.timing,
+            schedules,
+            status: logsByKey[m._id.toString()] || 'pending',
+          };
+        }),
       });
     }
 

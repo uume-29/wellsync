@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
-  ArrowRight, Camera, Sparkles, Calendar, HeartPulse, 
-  ShoppingCart, Activity, Pill, CheckCircle2 
+  ArrowRight, Camera, Sparkles, Calendar, 
+  ShoppingCart, Activity, Pill 
 } from 'lucide-react';
 
 import mealPlannerImg from '../assets/generated/meal-planner.jpg';
@@ -22,98 +22,98 @@ export default function Features({ onOpenFoodDemo, onOpenAiDemo }) {
     {
       key: 'mealPlanner',
       image: mealPlannerImg,
-      badge: 'Weekly Personalization',
+      badge: 'Weekly Meals',
       badgeColor: 'bg-[#EBF1ED] text-[#6B8E7B]',
       icon: Calendar,
-      title: 'AI Meal Planner',
-      description: 'Balanced, delicious meals crafted dynamically around your taste preferences, allergies, dietary restrictions, and grocery budget.',
+      title: 'Meal Planner',
+      description: 'Get healthy, tasty meals planned for your week. Easily pick foods you like, avoid allergies, and stay inside your budget.',
       actionType: 'link',
-      actionText: 'Explore Meal Plans',
+      actionText: 'See Meal Plans',
       actionHref: '/dashboard',
     },
     {
       key: 'foodDiary',
       image: foodDiaryImg,
-      badge: 'Multimodal AI Vision',
+      badge: 'Photo Food Scanner',
       badgeColor: 'bg-[#FAF4E8] text-[#D9A441]',
       icon: Camera,
-      title: 'Food Diary & Vision',
-      description: 'Snap or upload a photo of any meal for instant ingredient recognition, macronutrient estimation, and daily habit logging.',
+      title: 'Food Diary & Photo Scan',
+      description: 'Take a photo of your meal. The app finds the ingredients, estimates nutrition, and saves it to your daily food log.',
       actionType: 'button',
-      actionText: 'Test Photo Analyzer Demo',
+      actionText: 'Try Photo Demo',
       onAction: onOpenFoodDemo,
       isPrimaryAction: true,
     },
     {
       key: 'groceryList',
       image: groceryListImg,
-      badge: 'Aisle & Cost Optimization',
+      badge: 'Food Stock & Shopping',
       badgeColor: 'bg-[#EBF1ED] text-[#6B8E7B]',
       icon: ShoppingCart,
-      title: 'Smart Grocery Organizer',
-      description: 'Automatically compile grocery shopping lists directly from your confirmed weekly meal plans, optimized against budget targets.',
+      title: 'Food Stock & Shopping List',
+      description: 'See the food you have at home. The app makes a shopping list from your weekly meals so you buy only what you need.',
       actionType: 'link',
-      actionText: 'Budget Shopping Cart',
+      actionText: 'See Shopping List',
       actionHref: '/dashboard',
     },
     {
       key: 'medicineTracker',
       image: medicineTrackerImg,
-      badge: 'Adherence Reminders',
+      badge: 'Medicine Times',
       badgeColor: 'bg-[#FAF4E8] text-[#D9A441]',
       icon: Pill,
-      title: 'Medicine & Habit Tracker',
-      description: 'Effortlessly manage dosage schedules, confirm medication adherence with one tap, and keep trusted family caregivers aligned.',
+      title: 'Medicine & Habit Times',
+      description: 'Set times for your morning and evening medicines. Tap to mark each dose taken and keep family helpers updated.',
       actionType: 'link',
-      actionText: 'Explore Tracker',
+      actionText: 'See Medicine Times',
       actionHref: '/dashboard',
     },
     {
       key: 'aiAssistant',
       image: aiAssistantImg,
-      badge: 'Biomedical RAG Knowledge',
+      badge: 'Simple Health Answers',
       badgeColor: 'bg-[#EBF1ED] text-[#6B8E7B]',
       icon: Sparkles,
-      title: 'AI Wellness Assistant',
-      description: 'Ask questions on nutrition, habit building, and ingredient swaps with transparent source citations from peer-reviewed literature.',
+      title: 'AI Health Assistant',
+      description: 'Ask any question about food, vitamins, or cooking. Get clear answers in simple English with verified sources.',
       actionType: 'button',
-      actionText: 'Try Assistant Query',
+      actionText: 'Ask a Question',
       onAction: onOpenAiDemo,
       isPrimaryAction: true,
     },
     {
       key: 'wellnessInsights',
       image: wellnessInsightsImg,
-      badge: 'Holistic Health Reflection',
-      badgeColor: 'bg-slate-100 text-[#1E293B]',
+      badge: 'Health Review',
+      badgeColor: 'bg-slate-100 text-[#17201B]',
       icon: Activity,
-      title: 'Personal Wellness Insights',
-      description: 'Correlate your nutrition logs, daily medication adherence, and habit momentum into actionable weekly reflections.',
+      title: 'My Health Review',
+      description: 'See how your meals, medicine times, and spending connect in easy-to-understand weekly summaries.',
       actionType: 'link',
-      actionText: 'View Wellness Trends',
+      actionText: 'See Health Trends',
       actionHref: '/dashboard',
     },
   ];
 
   return (
-    <section id="features" className="py-20 lg:py-32 bg-[#F8FAF7]">
+    <section id="features" className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#6B8E7B] bg-[#EBF1ED] px-3.5 py-1.5 rounded-full border border-[#6B8E7B]/20 shadow-2xs">
-            Intelligent Wellness Ecosystem
+          <span className="text-xs font-bold uppercase tracking-wider text-[#6B8E7B] bg-[#EBF1ED] px-4 py-1.5 rounded-full border border-[#6B8E7B]/20">
+            Everything In One Place
           </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1E293B] tracking-tight mt-4 mb-4 leading-tight">
-            Everything you need to live in sync.
+          <h2 className="text-3xl sm:text-5xl font-black text-[#17201B] tracking-tight mt-4 mb-4 leading-tight">
+            Everything you need to eat well and live healthy.
           </h2>
-          <p className="text-base sm:text-lg text-[#64748B] leading-relaxed">
-            Six interconnected wellness capabilities working together seamlessly to remove friction from your health and nutrition routines.
+          <p className="text-base sm:text-lg text-[#526056] leading-relaxed">
+            Six simple tools that work together to make your food, medicines, and daily health easy to manage.
           </p>
         </div>
 
         {/* 6 Feature Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {featureCards.map((card) => {
             const IconComp = card.icon;
             const hasError = imgErrors[card.key];
@@ -121,11 +121,11 @@ export default function Features({ onOpenFoodDemo, onOpenAiDemo }) {
             return (
               <div
                 key={card.key}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-2xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                className="bg-white/90 rounded-[28px] sm:rounded-[32px] p-6 sm:p-7 border border-black/[0.05] shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
               >
                 <div>
                   {/* Image Container with Hover Micro-Zoom */}
-                  <div className="relative mb-5 aspect-[16/10] rounded-2xl overflow-hidden bg-[#EBF1ED] shadow-xs">
+                  <div className="relative mb-5 aspect-[16/10] rounded-[22px] overflow-hidden bg-[#FAFBF7] shadow-xs">
                     {!hasError ? (
                       <img
                         src={card.image}
@@ -136,7 +136,7 @@ export default function Features({ onOpenFoodDemo, onOpenAiDemo }) {
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-tr from-[#EBF1ED] to-white text-center">
                         <IconComp className="w-8 h-8 text-[#6B8E7B] mb-1" />
-                        <span className="text-xs font-bold text-[#1E293B]">{card.title}</span>
+                        <span className="text-xs font-bold text-[#17201B]">{card.title}</span>
                       </div>
                     )}
 
@@ -145,7 +145,7 @@ export default function Features({ onOpenFoodDemo, onOpenAiDemo }) {
 
                     {/* Category Floating Pill Badge */}
                     <div className="absolute bottom-3 left-3">
-                      <span className="text-[10px] font-bold text-white bg-black/45 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-white/20">
+                      <span className="text-[10px] font-bold text-white bg-black/45 backdrop-blur-xs px-2.5 py-1 rounded-full border border-white/20">
                         {card.badge}
                       </span>
                     </div>
@@ -153,28 +153,28 @@ export default function Features({ onOpenFoodDemo, onOpenAiDemo }) {
 
                   {/* Title & Icon Header */}
                   <div className="flex items-center gap-2.5 mb-2.5">
-                    <span className="w-8 h-8 rounded-xl bg-[#EBF1ED] flex items-center justify-center text-[#6B8E7B] shrink-0 group-hover:scale-105 transition-transform">
+                    <span className="w-8 h-8 rounded-full bg-[#EBF1ED] flex items-center justify-center text-[#6B8E7B] shrink-0 group-hover:scale-105 transition-transform">
                       <IconComp className="w-4 h-4" />
                     </span>
-                    <h3 className="text-xl font-bold text-[#1E293B] group-hover:text-[#6B8E7B] transition-colors">
+                    <h3 className="text-xl font-bold text-[#17201B] group-hover:text-[#6B8E7B] transition-colors">
                       {card.title}
                     </h3>
                   </div>
 
                   {/* Description */}
-                  <p className="text-[#64748B] text-xs sm:text-sm leading-relaxed mb-6">
+                  <p className="text-[#526056] text-xs sm:text-sm leading-relaxed mb-6">
                     {card.description}
                   </p>
                 </div>
 
                 {/* Footer Action Strip */}
-                <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
+                <div className="pt-4 border-t border-black/[0.04] flex items-center justify-between">
                   {card.actionType === 'button' ? (
                     <button
                       onClick={card.onAction}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D9A441] bg-[#FAF4E8] hover:bg-[#F5E6CA] px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#6B8E7B] hover:bg-[#567564] px-4 py-2 rounded-full transition-all cursor-pointer shadow-xs hover:shadow"
                     >
-                      <IconComp className="w-3.5 h-3.5" />
+                      <IconComp className="w-3.5 h-3.5 text-white" />
                       <span>{card.actionText}</span>
                     </button>
                   ) : (

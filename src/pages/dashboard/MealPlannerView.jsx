@@ -305,7 +305,7 @@ export default function MealPlannerView() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#1E293B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8E7B]/50 rounded-lg px-1.5 py-0.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Dashboard Home</span>
+          <span>Back to Home</span>
         </Link>
 
         {/* Top Plan Status & Quick Actions */}
@@ -315,10 +315,10 @@ export default function MealPlannerView() {
             onClick={handleRegeneratePlan}
             disabled={regenerating}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white hover:bg-gray-50 text-[#1E293B] border border-gray-200 text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
-            title="Generate a fresh 7-day personalized plan based on your latest profile preferences"
+            title="Create a fresh 7-day meal plan based on your settings"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#6B8E7B] ${regenerating ? 'animate-spin' : ''}`} />
-            <span>{regenerating ? 'Regenerating...' : 'Regenerate Weekly Plan'}</span>
+            <span>{regenerating ? 'Creating...' : 'Create New Meal Plan'}</span>
           </button>
 
           <button
@@ -327,7 +327,7 @@ export default function MealPlannerView() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#1E293B] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
             <ShoppingCart className="w-3.5 h-3.5 text-[#D9A441]" />
-            <span>Sync to Groceries</span>
+            <span>Add to Shopping List</span>
           </button>
         </div>
       </div>
@@ -368,23 +368,23 @@ export default function MealPlannerView() {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF1ED] text-[11px] font-bold text-[#6B8E7B]">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Clinical Meal Planner</span>
+                <span>Weekly Meal Planner</span>
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
                 <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                <span>MongoDB Atlas Synced</span>
+                <span>Saved to Account</span>
               </span>
               <span className="text-[10px] font-bold text-[#D9A441] bg-[#FAF4E8] px-2.5 py-1 rounded-full border border-[#D9A441]/30">
-                {mealPlan?.summary?.generationEngine === 'gemini-ai' ? `Powered by Gemini AI (${mealPlan?.summary?.geminiModelUsed || 'Gemini 3.5'})` : 'Clinical Nutrition Engine (USDA & IFCT)'}
+                {mealPlan?.summary?.generationEngine === 'gemini-ai' ? `Powered by Gemini AI (${mealPlan?.summary?.geminiModelUsed || 'Gemini 3.5'})` : 'Smart Health Kitchen'}
               </span>
             </div>
             
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight">
-              {mealPlan?.title || 'Personalized Weekly Meal Planner'}
+              {mealPlan?.title || 'Your Weekly Meal Plan'}
             </h1>
             
             <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed max-w-xl">
-              Cuisine-diverse meals dynamically calibrated to your profile: <strong>{mealPlan?.preferencesSnapshot?.dietaryPreference || 'Vegetarian'}</strong>,{' '}
+              Tasty, balanced meals made for your diet: <strong>{mealPlan?.preferencesSnapshot?.dietaryPreference || 'Vegetarian'}</strong>,{' '}
               <strong>{mealPlan?.preferencesSnapshot?.preferredDietType || 'Whole Foods'}</strong>, and a monthly budget of{' '}
               <strong>{formatWholeCurrency(mealPlan?.preferencesSnapshot?.monthlyFoodBudget || 10000)}/mo</strong>.
             </p>
@@ -392,19 +392,19 @@ export default function MealPlannerView() {
             {/* Profile Criteria Badges */}
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
               <span className="font-bold text-[#1E293B] bg-[#F8FAF7] border border-gray-200 px-3 py-1 rounded-lg">
-                Daily Target: <strong>{mealPlan?.preferencesSnapshot?.calorieTarget || calorieTarget} kcal</strong>
+                Daily Goal: <strong>{mealPlan?.preferencesSnapshot?.calorieTarget || calorieTarget} kcal</strong>
               </span>
               <span className="font-bold text-[#6B8E7B] bg-[#EBF1ED] px-3 py-1 rounded-lg">
-                Est. Week Cost: <strong>{formatCurrency(estWeeklyCost)}</strong>
+                Estimated Week Cost: <strong>{formatCurrency(estWeeklyCost)}</strong>
               </span>
               {allergies.length > 0 ? (
                 <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Allergy Filtered: {allergies.join(', ')} strictly excluded</span>
+                  <span>Allergy Safe: No {allergies.join(', ')}</span>
                 </span>
               ) : (
                 <span className="font-semibold text-gray-500 bg-[#F8FAF7] border border-gray-200 px-2.5 py-1 rounded-lg">
-                  Zero Allergies Declared
+                  No Allergies Added
                 </span>
               )}
             </div>
@@ -415,23 +415,23 @@ export default function MealPlannerView() {
               {!imgError ? (
                 <img
                   src={mealPlannerHeaderImg}
-                  alt="Clinical photography of a balanced wellness meal"
+                  alt="Photography of a balanced wellness meal"
                   onError={() => setImgError(true)}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-tr from-[#EBF1ED] to-white text-center">
                   <Utensils className="w-8 h-8 text-[#6B8E7B] mb-2" />
-                  <span className="text-xs font-bold text-[#1E293B]">Clinical Culinary Design</span>
+                  <span className="text-xs font-bold text-[#1E293B]">Healthy Food & Cooking</span>
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
                 <span className="font-bold bg-black/40 backdrop-blur-xs px-2.5 py-1 rounded-md text-[11px]">
-                  Global Wellness Cuisines
+                  Healthy Meals
                 </span>
                 <span className="text-[10px] text-[#FAF4E8] font-semibold">
-                  Evidence-Backed Recipes
+                  Easy & Fresh Recipes
                 </span>
               </div>
             </div>
@@ -447,14 +447,14 @@ export default function MealPlannerView() {
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
           <span className="text-[#1E293B]">
-            <strong>Clinical Safety Protocol:</strong> All recipes are screened against your profile. Always inspect the full ingredient breakdown before meal preparation.
+            <strong>Safety Note:</strong> Recipes are checked against your food allergies. Please always check ingredients before cooking.
           </span>
         </div>
         <Link
           to="/dashboard/profile"
           className="text-[11px] font-bold text-[#6B8E7B] hover:text-[#567564] hover:underline shrink-0"
         >
-          Edit Dietary & Allergy Profile →
+          Change Diet & Allergies →
         </Link>
       </div>
 
@@ -501,7 +501,7 @@ export default function MealPlannerView() {
                 viewMode === 'day' ? 'bg-white text-[#1E293B] shadow-2xs' : 'text-[#64748B] hover:text-[#1E293B]'
               }`}
             >
-              Day Focus
+              Single Day
             </button>
             <button
               onClick={() => setViewMode('week')}
@@ -509,7 +509,7 @@ export default function MealPlannerView() {
                 viewMode === 'week' ? 'bg-white text-[#1E293B] shadow-2xs' : 'text-[#64748B] hover:text-[#1E293B]'
               }`}
             >
-              Full Week Overview
+              Whole Week
             </button>
           </div>
         </div>
@@ -528,14 +528,14 @@ export default function MealPlannerView() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-extrabold text-[#1E293B]">
-                {DAYS_OF_WEEK.find(d => d.id === activeDay)?.full} Nutritional Intake
+                {DAYS_OF_WEEK.find(d => d.id === activeDay)?.full} Food Summary
               </span>
               <span className="text-[10px] uppercase font-bold text-[#6B8E7B] bg-white px-2 py-0.5 rounded-md border border-[#6B8E7B]/30">
                 Balanced
               </span>
             </div>
             <div className="flex items-center gap-3 pt-1 text-xs text-[#64748B]">
-              <span>Planned: <strong>{dayTotalCalories} kcal</strong> / Goal: {calorieTarget} kcal</span>
+              <span>Planned: <strong>{dayTotalCalories} kcal</strong> / Daily Goal: {calorieTarget} kcal</span>
               <span>•</span>
               <span>Protein: <strong>{currentDayData?.macros?.protein || 0}g</strong></span>
               <span>•</span>
@@ -548,12 +548,12 @@ export default function MealPlannerView() {
 
         <div className="flex items-center gap-4 text-xs font-bold">
           <div className="text-right">
-            <span className="text-[10px] text-[#64748B] block">Daily Cost (Est.)</span>
+            <span className="text-[10px] text-[#64748B] block">Estimated Cost</span>
             <span className="text-sm font-extrabold text-[#1E293B]">{formatCurrency(dayTotalCost)}</span>
           </div>
           <div className="h-7 w-px bg-[#D9A441]/30" />
           <div className="text-right">
-            <span className="text-[10px] text-[#64748B] block">Daily Budget</span>
+            <span className="text-[10px] text-[#64748B] block">Daily Budget Limit</span>
             <span className="text-sm font-extrabold text-[#6B8E7B]">
               {formatCurrency(targetDailyBudget)}
             </span>
@@ -571,7 +571,7 @@ export default function MealPlannerView() {
             { key: 'breakfast', type: 'Breakfast', icon: '🌅', color: 'bg-amber-50 text-amber-800' },
             { key: 'lunch', type: 'Lunch', icon: '☀️', color: 'bg-emerald-50 text-emerald-800' },
             { key: 'dinner', type: 'Dinner', icon: '🌙', color: 'bg-indigo-50 text-indigo-800' },
-            { key: 'snack', type: 'Daily Snack', icon: '🍎', color: 'bg-orange-50 text-orange-800' },
+            { key: 'snack', type: 'Snack', icon: '🍎', color: 'bg-orange-50 text-orange-800' },
           ].map((slot) => {
             const meal = currentDayData.meals?.[slot.key];
             if (!meal) return null;
@@ -630,7 +630,7 @@ export default function MealPlannerView() {
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-blue-500" />
-                      <span>{meal.servings || 2} servings</span>
+                      <span>Serves {meal.servings || 2}</span>
                     </span>
                   </div>
 
@@ -659,7 +659,7 @@ export default function MealPlannerView() {
                     <div className="mb-2.5 p-2 rounded-xl bg-[#EBF1ED] border border-[#6B8E7B]/30 flex items-center gap-2 text-[11px] text-[#17201B]">
                       <Sparkles className="w-3.5 h-3.5 text-[#6B8E7B] shrink-0" />
                       <span className="font-semibold truncate">
-                        Pantry match: {meal.pantryMatchedIngredients.slice(0, 3).join(', ')}{meal.pantryMatchedIngredients.length > 3 ? ` +${meal.pantryMatchedIngredients.length - 3} more` : ''}
+                        Already at home: {meal.pantryMatchedIngredients.slice(0, 3).join(', ')}{meal.pantryMatchedIngredients.length > 3 ? ` +${meal.pantryMatchedIngredients.length - 3} more` : ''}
                       </span>
                     </div>
                   )}
@@ -669,17 +669,17 @@ export default function MealPlannerView() {
                     {meal.allergyFlags?.isSafe ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
                         <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                        <span>Allergy Screened</span>
+                        <span>Allergy Safe</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
                         <AlertTriangle className="w-3 h-3 text-amber-600" />
-                        <span>Inspect Ingredients</span>
+                        <span>Check Ingredients</span>
                       </span>
                     )}
 
                     <span className="text-[10px] font-bold text-[#D9A441] bg-[#FAF4E8] px-2.5 py-0.5 rounded-md border border-[#D9A441]/30">
-                      Est. Cost: {formatCurrency(meal.cost)}
+                      Cost: {formatCurrency(meal.cost)}
                     </span>
                   </div>
 
@@ -697,7 +697,7 @@ export default function MealPlannerView() {
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B8E7B] hover:text-[#567564] py-1.5 px-3 rounded-xl hover:bg-[#EBF1ED] transition-colors cursor-pointer"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>View Recipe</span>
+                    <span>See Recipe</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
 
@@ -706,10 +706,10 @@ export default function MealPlannerView() {
                     onClick={() => handleSwapMeal(activeDay, slot.key)}
                     disabled={isSwapping}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B] hover:text-[#1E293B] py-1.5 px-2.5 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-50"
-                    title="Replace this meal with an alternative compliant recipe"
+                    title="Replace this meal with another healthy choice"
                   >
                     <RefreshCw className={`w-3 h-3 text-[#6B8E7B] ${isSwapping ? 'animate-spin' : ''}`} />
-                    <span>{isSwapping ? 'Swapping...' : 'Swap Meal'}</span>
+                    <span>{isSwapping ? 'Changing...' : 'Pick Another Meal'}</span>
                   </button>
                 </div>
               </div>
@@ -751,7 +751,7 @@ export default function MealPlannerView() {
                             </span>
                             {meal.pantryMatchedIngredients?.length > 0 && (
                               <span className="text-[8px] font-bold text-[#6B8E7B] bg-white px-1 rounded border border-[#6B8E7B]/30">
-                                Stocked
+                                At Home
                               </span>
                             )}
                           </div>
@@ -775,7 +775,7 @@ export default function MealPlannerView() {
                     }}
                     className="w-full py-1.5 rounded-lg bg-gray-100 hover:bg-[#EBF1ED] text-[#6B8E7B] text-[10px] font-bold transition-colors cursor-pointer"
                   >
-                    View Day Details
+                    See This Day
                   </button>
                 </div>
               );
@@ -820,7 +820,7 @@ export default function MealPlannerView() {
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#64748B] hover:text-[#1E293B] px-3 py-1.5 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Back to Meal Plan</span>
+                  <span>Close Recipe</span>
                 </button>
 
                 <button
@@ -842,7 +842,7 @@ export default function MealPlannerView() {
                     {selectedMealForModal.mealType || selectedMealForModal.slotKey}
                   </span>
                   <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
-                    Base: {baseServings} {baseServings === 1 ? 'serving' : 'servings'}
+                    Makes {baseServings} servings
                   </span>
                 </div>
 
@@ -876,7 +876,7 @@ export default function MealPlannerView() {
                   <span className="font-bold text-[#1E293B]">{scaledCalories} kcal</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#64748B] block font-semibold">Est. Cost</span>
+                  <span className="text-[10px] text-[#64748B] block font-semibold">Estimated Cost</span>
                   <span className="font-bold text-[#6B8E7B]">{formatCurrency(scaledCost)}</span>
                 </div>
               </div>
@@ -886,10 +886,10 @@ export default function MealPlannerView() {
                 <div>
                   <div className="flex items-center gap-2">
                     <ChefHat className="w-4 h-4 text-[#D9A441]" />
-                    <span className="text-xs font-extrabold text-[#1E293B]">Adjust Serving Size</span>
+                    <span className="text-xs font-extrabold text-[#1E293B]">Change Number of People (Servings)</span>
                   </div>
                   <p className="text-[11px] text-[#64748B] mt-0.5">
-                    Ingredient quantities scale dynamically to match your desired portion.
+                    Ingredient amounts will automatically change to match how many people you are cooking for.
                   </p>
                 </div>
 
@@ -929,11 +929,11 @@ export default function MealPlannerView() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#6B8E7B] shrink-0" />
                     <h4 className="font-extrabold text-xs text-[#1E293B]">
-                      Pantry Stock Prioritized ({selectedMealForModal.pantryMatchedIngredients.length} items at home)
+                      Food You Already Have at Home ({selectedMealForModal.pantryMatchedIngredients.length} items)
                     </h4>
                   </div>
                   <p className="text-[11px] text-[#64748B]">
-                    This recipe was selected to use ingredients currently available in your home pantry:
+                    This recipe uses ingredients you already have in your food stock:
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {selectedMealForModal.pantryMatchedIngredients.map((item, idx) => (
@@ -953,7 +953,7 @@ export default function MealPlannerView() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="font-extrabold text-xs text-[#1E293B] uppercase tracking-wider">
-                    Ingredients ({modalServings} {modalServings === 1 ? 'Serving' : 'Servings'})
+                    Ingredients for {modalServings} {modalServings === 1 ? 'Person' : 'People'}
                   </h4>
                   <span className="text-[10px] text-[#64748B]">
                     Scaled from base of {baseServings}
@@ -979,7 +979,7 @@ export default function MealPlannerView() {
                           <span className="text-[#64748B] font-medium">({scaledQty})</span>
                           {isPantryMatched && (
                             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                              In Pantry ✓
+                              At Home ✓
                             </span>
                           )}
                         </div>
@@ -997,7 +997,7 @@ export default function MealPlannerView() {
                 <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
                   <h4 className="font-extrabold text-xs text-[#1E293B] uppercase tracking-wider flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5 text-[#6B8E7B]" />
-                    <span>Step-by-Step Cooking Instructions</span>
+                    <span>How to Cook (Step-by-Step)</span>
                   </h4>
 
                   {/* Enrich with AI button */}
@@ -1006,10 +1006,10 @@ export default function MealPlannerView() {
                     onClick={() => handleEnrichRecipe(selectedMealForModal.dayId || activeDay, selectedMealForModal.mealType || selectedMealForModal.slotKey)}
                     disabled={enrichingRecipe}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6B8E7B] hover:text-[#567564] bg-[#EBF1ED] px-2.5 py-1 rounded-lg border border-[#6B8E7B]/30 transition-all cursor-pointer disabled:opacity-50"
-                    title="Enrich cooking steps with Gemini AI"
+                    title="Get simple cooking steps with AI"
                   >
                     <Sparkles className={`w-3 h-3 ${enrichingRecipe ? 'animate-spin' : ''}`} />
-                    <span>{enrichingRecipe ? 'Enriching...' : 'Enrich Steps with AI'}</span>
+                    <span>{enrichingRecipe ? 'Loading...' : 'Get Simple Cooking Steps'}</span>
                   </button>
                 </div>
 
@@ -1035,7 +1035,7 @@ export default function MealPlannerView() {
                 ) : (
                   <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-gray-100 space-y-3">
                     <p className="text-xs text-[#64748B] leading-relaxed">
-                      {selectedMealForModal.instructions || 'Standard culinary preparation.'}
+                      {selectedMealForModal.instructions || 'Standard recipe steps.'}
                     </p>
                     <button
                       type="button"
@@ -1044,7 +1044,7 @@ export default function MealPlannerView() {
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6B8E7B] text-white text-xs font-bold hover:bg-[#567564] transition-all cursor-pointer shadow-xs disabled:opacity-50"
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${enrichingRecipe ? 'animate-spin' : ''}`} />
-                      <span>{enrichingRecipe ? 'Generating Steps...' : 'Generate Step-by-Step Instructions with AI'}</span>
+                      <span>{enrichingRecipe ? 'Generating Steps...' : 'Get Simple Step-by-Step Instructions'}</span>
                     </button>
                   </div>
                 )}
@@ -1055,7 +1055,7 @@ export default function MealPlannerView() {
                 <div className="p-3.5 rounded-2xl bg-[#EBF1ED] border border-[#6B8E7B]/30 flex items-start gap-2.5 text-xs text-[#17201B]">
                   <Info className="w-4 h-4 text-[#6B8E7B] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="block text-[11px] font-bold text-[#6B8E7B]">Clinical Nutrition Highlight</strong>
+                    <strong className="block text-[11px] font-bold text-[#6B8E7B]">Why This Meal Is Good for You</strong>
                     <span className="text-[11px] leading-relaxed">{selectedMealForModal.healthBenefits}</span>
                   </div>
                 </div>
@@ -1065,15 +1065,15 @@ export default function MealPlannerView() {
               <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-emerald-200/80 space-y-1.5">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <h4 className="font-bold text-xs text-[#1E293B]">Allergy Safety & Screening Safeguards</h4>
+                  <h4 className="font-bold text-xs text-[#1E293B]">Allergy Check & Safety</h4>
                 </div>
                 <p className="text-[11px] text-[#64748B] leading-relaxed">
-                  Screened against your declared profile allergies ({allergies.length > 0 ? allergies.join(', ') : 'None declared'}).
-                  Screening safeguards do not guarantee absence of trace allergens. Always inspect all packaging and fresh ingredients prior to preparation.
+                  Checked against your allergies ({allergies.length > 0 ? allergies.join(', ') : 'None added'}).
+                  Please check all ingredient packages before you start cooking.
                 </p>
                 {selectedMealForModal.allergens?.length > 0 && (
                   <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                    <span className="text-gray-500 font-semibold">Identified Allergen Categories:</span>
+                    <span className="text-gray-500 font-semibold">Allergens in this food:</span>
                     <span className="font-bold text-gray-700">{selectedMealForModal.allergens.join(', ')}</span>
                   </div>
                 )}
@@ -1082,14 +1082,14 @@ export default function MealPlannerView() {
               {/* Modal Bottom Actions */}
               <div className="pt-4 border-t border-gray-100 flex items-center justify-between flex-wrap gap-3">
                 <span className="text-[10px] text-gray-400">
-                  * Nutritional values and estimated costs are approximations based on profile criteria.
+                  * Nutrition facts and estimated costs are approximate.
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedMealForModal(null)}
                   className="px-6 py-2.5 rounded-xl bg-[#6B8E7B] text-white text-xs font-bold hover:bg-[#567564] transition-all cursor-pointer shadow-xs"
                 >
-                  Back to Meal Plan
+                  Close Recipe
                 </button>
               </div>
 

@@ -295,6 +295,16 @@ const categorizeIngredient = (name) => {
   return 'Other';
 };
 
+const {
+  PURCHASE_CATEGORIES,
+  PURCHASE_FREQUENCIES,
+  getPurchaseCategory,
+  getPurchaseFrequency,
+  getShelfLifeInfo,
+  getNextSuggestedPurchase,
+  getCategoryMetadata,
+} = require('./groceryCategorizer');
+
 module.exports = {
   MASS_UNITS,
   VOLUME_UNITS,
@@ -308,4 +318,11 @@ module.exports = {
   deductPantryStock,
   cleanIngredientName,
   categorizeIngredient,
+  PURCHASE_CATEGORIES,
+  PURCHASE_FREQUENCIES,
+  getPurchaseCategory,
+  getPurchaseFrequency,
+  getShelfLifeInfo,
+  getNextSuggestedPurchase,
+  getCategoryMetadata,
 };

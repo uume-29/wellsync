@@ -54,7 +54,7 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-// Mount Auth, Profile, Meal Planner, Pantry, Grocery, Food Diary, Medicine & Caregiver Routes
+// Mount Auth, Profile, Meal Planner, Pantry, Grocery, Food Diary, Medicine, Caregiver, Insights & RAG Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/profile', require('./routes/profileRoutes'));
 app.use('/api/meals', require('./routes/mealPlanRoutes'));
@@ -63,6 +63,9 @@ app.use('/api/grocery', require('./routes/groceryRoutes'));
 app.use('/api/food-diary', require('./routes/foodDiaryRoutes'));
 app.use('/api/medicines', require('./routes/medicineRoutes'));
 app.use('/api/caregiver', require('./routes/caregiverRoutes'));
+app.use('/api/insights', require('./routes/insightsRoutes'));
+app.use('/api/rag', require('./routes/ragRoutes'));
+app.use('/api/nutrition', require('./routes/nutritionRoutes'));
 
 // Health Check Route
 app.get('/api/health', (req, res) => {

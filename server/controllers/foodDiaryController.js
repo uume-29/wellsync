@@ -3,9 +3,27 @@ const User = require('../models/User');
 const { analyzeFoodImage } = require('../services/foodVisionService');
 
 /**
- * Helper to get today's date in YYYY-MM-DD
+ * Helper to get today's calendar date in local YYYY-MM-DD
  */
-const getTodayDateStr = () => new Date().toISOString().slice(0, 10);
+const getTodayDateStr = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+/**
+ * Validates a macronutrient number ensuring it is finite, non-negative, and <= max
+ */
+const validateMacro = (val, name, max = 1000) => {
+  if (val === undefined || val === null || val === '') return 0;
+  const num = Number(val);
+  if (!Number.isFinite(num) || isNaN(num) || num < 0 || num > max) {
+    throw new Error(`Macronutrient ${name} must be a valid number between 0 and ${max}g.`);
+  }
+  return Math.round(num * 10) / 10;
+};
 
 /**
  * @desc    Get food diary entries for a specific date with nutritional summary
@@ -122,6 +140,8 @@ const createDiaryEntry = async (req, res) => {
       ingredients,
       source,
       confidence,
+      clientRequestId,
+      sourceDetails,
     } = req.body;
 
     if (!foodName || !foodName.trim()) {
@@ -147,11 +167,43 @@ const createDiaryEntry = async (req, res) => {
     }
 
     const parsedCalories = Number(calories);
-    if (isNaN(parsedCalories) || parsedCalories < 0 || parsedCalories > 5000) {
+    if (!Number.isFinite(parsedCalories) || isNaN(parsedCalories) || parsedCalories < 0 || parsedCalories > 5000) {
       return res.status(400).json({
         success: false,
         message: 'Calories must be a valid number between 0 and 5000.',
       });
+    }
+
+    // Strict macronutrient validation
+    let validatedMacros;
+    try {
+      validatedMacros = {
+        protein: validateMacro(macros?.protein, 'protein'),
+        carbs: validateMacro(macros?.carbs, 'carbs'),
+        fats: validateMacro(macros?.fats, 'fats'),
+        fiber: validateMacro(macros?.fiber, 'fiber'),
+      };
+    } catch (macroErr) {
+      return res.status(400).json({
+        success: false,
+        message: macroErr.message,
+      });
+    }
+
+    // Safe idempotency: if client supplied a clientRequestId, check if already recorded
+    if (clientRequestId && typeof clientRequestId === 'string' && clientRequestId.trim()) {
+      const existingEntry = await FoodDiaryEntry.findOne({
+        user: userId,
+        clientRequestId: clientRequestId.trim(),
+      });
+      if (existingEntry) {
+        return res.status(200).json({
+          success: true,
+          message: 'Meal already recorded (idempotent duplicate submission recognized).',
+          entry: existingEntry,
+          isDuplicate: true,
+        });
+      }
     }
 
     const newEntry = await FoodDiaryEntry.create({
@@ -161,17 +213,27 @@ const createDiaryEntry = async (req, res) => {
       date: entryDate,
       time: time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       servingSize: servingSize ? servingSize.trim() : '1 serving',
-      calories: parsedCalories,
-      macros: {
-        protein: Math.max(0, Number(macros?.protein) || 0),
-        carbs: Math.max(0, Number(macros?.carbs) || 0),
-        fats: Math.max(0, Number(macros?.fats) || 0),
-        fiber: Math.max(0, Number(macros?.fiber) || 0),
-      },
+      calories: Math.round(parsedCalories),
+      macros: validatedMacros,
       notes: notes ? notes.trim() : '',
       ingredients: Array.isArray(ingredients) ? ingredients : [],
-      source: source === 'ai_vision' ? 'ai_vision' : 'manual',
+      source: ['manual', 'ai_vision', 'usda', 'barcode'].includes(source) ? source : 'manual',
+      sourceDetails:
+        sourceDetails && typeof sourceDetails === 'object'
+          ? {
+              provider:
+                sourceDetails.provider ||
+                (source === 'usda' ? 'USDA FoodData Central' : source === 'barcode' ? 'Open Food Facts' : null),
+              externalId: sourceDetails.externalId || null,
+              servingBasis: sourceDetails.servingBasis || null,
+              brand: sourceDetails.brand || null,
+              completeness: sourceDetails.completeness || null,
+              isApproximate: Boolean(sourceDetails.isApproximate),
+              originalNutrients: sourceDetails.originalNutrients || null,
+            }
+          : undefined,
       confidence: confidence ? Number(confidence) : null,
+      clientRequestId: clientRequestId?.trim() || null,
     });
 
     res.status(201).json({
@@ -229,15 +291,28 @@ const updateDiaryEntry = async (req, res) => {
     if (servingSize) entry.servingSize = servingSize.trim();
     if (calories !== undefined) {
       const parsed = Number(calories);
-      if (!isNaN(parsed) && parsed >= 0) entry.calories = parsed;
+      if (!Number.isFinite(parsed) || isNaN(parsed) || parsed < 0 || parsed > 5000) {
+        return res.status(400).json({
+          success: false,
+          message: 'Calories must be a valid number between 0 and 5000.',
+        });
+      }
+      entry.calories = Math.round(parsed);
     }
     if (macros) {
-      entry.macros = {
-        protein: macros.protein !== undefined ? Math.max(0, Number(macros.protein) || 0) : entry.macros.protein,
-        carbs: macros.carbs !== undefined ? Math.max(0, Number(macros.carbs) || 0) : entry.macros.carbs,
-        fats: macros.fats !== undefined ? Math.max(0, Number(macros.fats) || 0) : entry.macros.fats,
-        fiber: macros.fiber !== undefined ? Math.max(0, Number(macros.fiber) || 0) : entry.macros.fiber,
-      };
+      try {
+        entry.macros = {
+          protein: macros.protein !== undefined ? validateMacro(macros.protein, 'protein') : entry.macros.protein,
+          carbs: macros.carbs !== undefined ? validateMacro(macros.carbs, 'carbs') : entry.macros.carbs,
+          fats: macros.fats !== undefined ? validateMacro(macros.fats, 'fats') : entry.macros.fats,
+          fiber: macros.fiber !== undefined ? validateMacro(macros.fiber, 'fiber') : entry.macros.fiber,
+        };
+      } catch (macroErr) {
+        return res.status(400).json({
+          success: false,
+          message: macroErr.message,
+        });
+      }
     }
     if (notes !== undefined) entry.notes = notes.trim();
     if (Array.isArray(ingredients)) entry.ingredients = ingredients;

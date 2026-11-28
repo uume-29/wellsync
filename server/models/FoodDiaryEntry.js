@@ -63,8 +63,17 @@ const foodDiaryEntrySchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ['manual', 'ai_vision'],
+      enum: ['manual', 'ai_vision', 'usda', 'barcode'],
       default: 'manual',
+    },
+    sourceDetails: {
+      provider: { type: String, trim: true, default: null },
+      externalId: { type: String, trim: true, default: null },
+      servingBasis: { type: String, trim: true, default: null },
+      brand: { type: String, trim: true, default: null },
+      completeness: { type: String, trim: true, default: null },
+      isApproximate: { type: Boolean, default: false },
+      originalNutrients: { type: mongoose.Schema.Types.Mixed, default: null },
     },
     confidence: {
       type: Number,
@@ -77,6 +86,12 @@ const foodDiaryEntrySchema = new mongoose.Schema(
       default:
         'Nutritional metrics are clinical estimations. Actual values may vary by preparation and ingredients.',
     },
+    clientRequestId: {
+      type: String,
+      trim: true,
+      sparse: true,
+      index: true,
+    },
   },
   {
     timestamps: true,
@@ -85,5 +100,6 @@ const foodDiaryEntrySchema = new mongoose.Schema(
 
 // Compound index for high performance user date-based diary lookups
 foodDiaryEntrySchema.index({ user: 1, date: -1, createdAt: -1 });
+foodDiaryEntrySchema.index({ user: 1, clientRequestId: 1 }, { sparse: true });
 
 module.exports = mongoose.model('FoodDiaryEntry', foodDiaryEntrySchema);

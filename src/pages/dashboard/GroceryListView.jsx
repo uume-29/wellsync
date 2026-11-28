@@ -86,6 +86,9 @@ export default function GroceryListView() {
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [transferringToPantry, setTransferringToPantry] = useState(false);
   const [groceryFilter, setGroceryFilter] = useState('all'); // 'all', 'needed', 'stocked', 'purchased'
+  const [groceryPlanView, setGroceryPlanView] = useState('all'); // 'all', 'weekly', 'monthly'
+  const [purchaseCategoryFilter, setPurchaseCategoryFilter] = useState('all'); // 'all', 'bulk', 'fresh', 'refill'
+  const [hideStocked, setHideStocked] = useState(false);
   const [groceryCategory, setGroceryCategory] = useState('All');
   const [grocerySearch, setGrocerySearch] = useState('');
 
@@ -94,8 +97,12 @@ export default function GroceryListView() {
   const [newGroceryItem, setNewGroceryItem] = useState({
     name: '',
     category: 'Produce',
+    purchaseCategory: 'fresh',
+    purchaseFrequency: 'weekly',
     quantity: 1,
     unit: 'kg',
+    preferredQuantity: 1,
+    shelfLifeDays: 7,
     notes: '',
   });
   const [editingGroceryItem, setEditingGroceryItem] = useState(null);
@@ -128,6 +135,7 @@ export default function GroceryListView() {
   const [newPantryItem, setNewPantryItem] = useState({
     name: '',
     category: 'Pantry',
+    purchaseCategory: 'bulk',
     quantity: 1,
     unit: 'g',
     status: 'available',
@@ -347,15 +355,29 @@ export default function GroceryListView() {
         month: selectedMonth,
         name: newGroceryItem.name.trim(),
         category: newGroceryItem.category,
+        purchaseCategory: newGroceryItem.purchaseCategory || 'fresh',
+        purchaseFrequency: newGroceryItem.purchaseFrequency || 'weekly',
         quantity: parseFloat(newGroceryItem.quantity) || 1,
         unit: newGroceryItem.unit,
+        preferredQuantity: parseFloat(newGroceryItem.preferredQuantity) || parseFloat(newGroceryItem.quantity) || 1,
+        shelfLifeDays: parseInt(newGroceryItem.shelfLifeDays, 10) || 7,
         notes: newGroceryItem.notes,
       });
 
       if (res.success) {
         setGroceryPlan(res.data);
         setIsAddGroceryModalOpen(false);
-        setNewGroceryItem({ name: '', category: 'Produce', quantity: 1, unit: 'kg', notes: '' });
+        setNewGroceryItem({
+          name: '',
+          category: 'Produce',
+          purchaseCategory: 'fresh',
+          purchaseFrequency: 'weekly',
+          quantity: 1,
+          unit: 'kg',
+          preferredQuantity: 1,
+          shelfLifeDays: 7,
+          notes: '',
+        });
         showToast('Custom item added to grocery list');
       }
     } catch (err) {
@@ -373,8 +395,12 @@ export default function GroceryListView() {
         month: selectedMonth,
         name: editingGroceryItem.name,
         category: editingGroceryItem.category,
+        purchaseCategory: editingGroceryItem.purchaseCategory,
+        purchaseFrequency: editingGroceryItem.purchaseFrequency,
         neededQuantity: parseFloat(editingGroceryItem.neededQuantity) || 0,
         neededUnit: editingGroceryItem.neededUnit,
+        preferredQuantity: parseFloat(editingGroceryItem.preferredQuantity) || 0,
+        shelfLifeDays: parseInt(editingGroceryItem.shelfLifeDays, 10) || 30,
         notes: editingGroceryItem.notes,
       });
 
@@ -470,6 +496,7 @@ export default function GroceryListView() {
         setNewPantryItem({
           name: '',
           category: 'Pantry',
+          purchaseCategory: 'bulk',
           quantity: 1,
           unit: 'g',
           status: 'available',
@@ -538,13 +565,64 @@ export default function GroceryListView() {
     }
   };
 
+  const getPurchaseCategoryMeta = (cat) => {
+    switch (cat) {
+      case 'fresh':
+        return {
+          label: 'Fresh / Weekly',
+          sublabel: 'Short-term produce (weekly)',
+          bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          dot: 'bg-emerald-500',
+          icon: '🥬',
+        };
+      case 'refill':
+        return {
+          label: 'Refill / Occasional',
+          sublabel: 'Refill when low stock',
+          bg: 'bg-amber-50 text-amber-800 border-amber-200',
+          dot: 'bg-amber-500',
+          icon: '🧂',
+        };
+      case 'bulk':
+      default:
+        return {
+          label: 'Bulk / Monthly',
+          sublabel: 'Monthly staple provision',
+          bg: 'bg-blue-50 text-blue-800 border-blue-200',
+          dot: 'bg-blue-500',
+          icon: '🌾',
+        };
+    }
+  };
+
   // ================= FILTERING =================
 
   const filteredGroceryItems = (groceryPlan?.items || []).filter((item) => {
+    // Mode filter:
+    // In 'weekly' mode: highlight items needed for upcoming week (fresh produce + needed refills/bulk)
+    if (groceryPlanView === 'weekly') {
+      if (item.purchaseCategory === 'bulk' && item.isSufficientlyStocked) return false;
+      if (item.purchaseCategory === 'refill' && item.isSufficientlyStocked) return false;
+    }
+    // In 'monthly' mode: focus on bulk staples & items needing monthly provision
+    if (groceryPlanView === 'monthly') {
+      if (item.purchaseCategory !== 'bulk' && item.neededQuantity === 0) return false;
+    }
+
+    // Purchase Category Filter
+    if (purchaseCategoryFilter !== 'all' && item.purchaseCategory !== purchaseCategoryFilter) {
+      return false;
+    }
+
     // Status filter
     if (groceryFilter === 'needed' && (item.neededQuantity === 0 || item.isPurchased)) return false;
-    if (groceryFilter === 'stocked' && item.neededQuantity > 0) return false;
+    if (groceryFilter === 'stocked' && (!item.isSufficientlyStocked && item.neededQuantity > 0)) return false;
     if (groceryFilter === 'purchased' && !item.isPurchased) return false;
+
+    // Hide sufficiently stocked checkbox toggle
+    if (hideStocked && (item.isSufficientlyStocked || item.neededQuantity === 0) && !item.isPurchased) {
+      return false;
+    }
 
     // Category filter
     if (groceryCategory !== 'All' && item.category !== groceryCategory) return false;
@@ -621,16 +699,15 @@ export default function GroceryListView() {
                 </Link>
                 <span className="text-slate-600">•</span>
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full">
-                  Phase 3: Pantry & Monthly Grocery
+                  Food at Home & Shopping
                 </span>
               </div>
               <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
                 <ShoppingCart className="w-8 h-8 text-emerald-400" />
-                Smart Grocery & Pantry Hub
+                Food Stock & Shopping List
               </h1>
               <p className="text-slate-300 text-sm md:text-base mt-1 max-w-2xl">
-                Aggregate meal plan ingredients scaled for your household size, deduct available
-                pantry inventory, and plan your monthly provisions with safe unit conversions.
+                See all the food you need for your meals, check what you already have at home, and buy only what is missing.
               </p>
             </div>
 
@@ -645,7 +722,7 @@ export default function GroceryListView() {
                 }`}
               >
                 <ShoppingCart className="w-4 h-4" />
-                Monthly Grocery Plan
+                Shopping List
               </button>
               <button
                 onClick={() => setActiveTab('pantry')}
@@ -656,7 +733,7 @@ export default function GroceryListView() {
                 }`}
               >
                 <Package className="w-4 h-4" />
-                Pantry Inventory ({pantrySummary.total})
+                Food at Home ({pantrySummary.total})
               </button>
             </div>
           </div>
@@ -694,12 +771,12 @@ export default function GroceryListView() {
               {groceryPlan?.status === 'completed' ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                   <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
-                  Cycle Completed
+                  Month Done
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  Active Cycle
+                  This Month
                 </span>
               )}
 
@@ -709,20 +786,20 @@ export default function GroceryListView() {
                   type="button"
                   onClick={() => handleFinalizePlan('active')}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200 transition-all cursor-pointer"
-                  title="Reopen this month cycle for active edits"
+                  title="Open this month again for edits"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reopen Cycle</span>
+                  <span>Open Month Again</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleFinalizePlan('completed')}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition-all cursor-pointer"
-                  title="Finalize this monthly cycle and mark as completed"
+                  title="Mark this month as completed"
                 >
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Finalize Month</span>
+                  <span>Mark Month Done</span>
                 </button>
               )}
 
@@ -749,12 +826,12 @@ export default function GroceryListView() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     title={
                       untransferred > 0
-                        ? `Transfer ${untransferred} purchased item(s) into Pantry Inventory`
-                        : 'Mark items as purchased to transfer them into Pantry'
+                        ? `Transfer ${untransferred} purchased item(s) into Food at Home`
+                        : 'Mark items as purchased to transfer them into Food at Home'
                     }
                   >
                     <Package className={`w-3.5 h-3.5 ${transferringToPantry ? 'animate-spin' : ''}`} />
-                    <span>Transfer to Pantry</span>
+                    <span>Add to Food at Home</span>
                     {untransferred > 0 && (
                       <span className="px-1.5 py-0.5 rounded-full bg-teal-900/40 text-teal-100 text-[10px] font-extrabold">
                         {untransferred}
@@ -771,7 +848,7 @@ export default function GroceryListView() {
                 className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs hover:shadow transition-all disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${generatingPlan ? 'animate-spin' : ''}`} />
-                {generatingPlan ? 'Recalculating...' : 'Recalculate with Pantry'}
+                {generatingPlan ? 'Updating...' : 'Update Shopping List'}
               </button>
 
               {/* Advance to Next Month Cycle */}
@@ -780,10 +857,10 @@ export default function GroceryListView() {
                 onClick={handleStartNextMonth}
                 disabled={generatingPlan}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-2xs"
-                title={`Advance to next month cycle (${getNextMonthStr(selectedMonth)})`}
+                title={`Go to next month (${getNextMonthStr(selectedMonth)})`}
               >
                 <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Next Cycle ({getNextMonthStr(selectedMonth)})</span>
+                <span>Next Month ({getNextMonthStr(selectedMonth)})</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
 
@@ -793,7 +870,7 @@ export default function GroceryListView() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Custom Item</span>
+                <span>Add New Item</span>
               </button>
             </div>
           </div>
@@ -805,12 +882,10 @@ export default function GroceryListView() {
                 <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
                 <div>
                   <h4 className="text-sm font-bold text-amber-900">
-                    No Active AI Meal Plan Detected
+                    No Meal Plan Found Yet
                   </h4>
                   <p className="text-xs text-amber-800 mt-1">
-                    Generating a personalized meal plan in the AI Meal Planner allows WellSync to
-                    automatically calculate exact ingredient quantities scaled for your household size and
-                    deduct pantry stock.
+                    When you create a meal plan, WellSync automatically builds your shopping list and checks what food you already have at home.
                   </p>
                 </div>
               </div>
@@ -818,10 +893,93 @@ export default function GroceryListView() {
                 to="/dashboard/meals"
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors shadow-sm"
               >
-                Go to Meal Planner <ArrowRight className="w-3.5 h-3.5" />
+                Create Meal Plan <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           )}
+
+          {/* ============================================================== */}
+          {/* SMART GROCERY SCHEDULING & ASSUMPTIONS BANNER                  */}
+          {/* ============================================================== */}
+          <div className="bg-[#F8FAF7] border border-[#6B8E7B]/30 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#EBF1ED] text-[#6B8E7B] flex items-center justify-center shrink-0 border border-[#6B8E7B]/20">
+                  <Sparkles className="w-5 h-5 text-[#6B8E7B]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-[#1E293B]">
+                      Food Categories & Stock at Home
+                    </h3>
+                    <span className="text-[10px] font-bold text-[#6B8E7B] bg-[#EBF1ED] px-2 py-0.5 rounded-md uppercase">
+                      Smart Helper
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Separates monthly staples from fresh foods and checks what you have at home before suggesting you buy more.
+                  </p>
+                </div>
+              </div>
+
+              {/* Category Badges Key */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 font-semibold shadow-2xs">
+                  <span>🌾 Monthly Essentials:</span>
+                  <span className="text-[11px] font-normal text-blue-600">Buy once a month</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shadow-2xs">
+                  <span>🥬 Fresh Food:</span>
+                  <span className="text-[11px] font-normal text-emerald-600">Buy every week</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold shadow-2xs">
+                  <span>🧂 Spices & Snacks:</span>
+                  <span className="text-[11px] font-normal text-amber-600">Buy when running low</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Assumptions Text Box */}
+            <div className="bg-white rounded-2xl p-4 border border-slate-200/80 text-xs text-slate-700 flex items-start gap-3">
+              <Info className="w-4 h-4 text-[#6B8E7B] shrink-0 mt-0.5" />
+              <div className="space-y-1.5">
+                <p className="leading-relaxed text-slate-700">
+                  <strong className="text-slate-900">How your list works:</strong>{' '}
+                  {groceryPlan?.assumptions?.assumptionNote ||
+                    `Monthly grocery estimates project the active 7-day meal plan across 4 weeks for a household of ${
+                      groceryPlan?.householdSize || 1
+                    }. Bulk staples (rice, atta, dal, oil, sugar) are provisioned on a 4-week cycle. Perishable items (vegetables, fruits, milk, bread) are planned in 7-day weekly batches to prevent spoilage. Future weeks assume consistent nutritional patterns.`}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-[11px] text-slate-500">
+                  <span>
+                    🥬 Fresh Food Each Week:{' '}
+                    <strong className="text-emerald-700 font-bold">
+                      {formatWholeCurrency(
+                        groceryPlan?.assumptions?.weeklyFreshBudgetEstimated ||
+                          Math.round(((groceryPlan?.budget?.plannedSpending || 10000) / 4) * 0.6)
+                      )}
+                      /week
+                    </strong>
+                  </span>
+                  <span>•</span>
+                  <span>
+                    🌾 Monthly Essentials Budget:{' '}
+                    <strong className="text-blue-700 font-bold">
+                      {formatWholeCurrency(
+                        groceryPlan?.assumptions?.monthlyBulkBudgetEstimated ||
+                          Math.round((groceryPlan?.budget?.monthlyBudget || 10000) * 0.3)
+                      )}
+                    </strong>
+                  </span>
+                  <span>•</span>
+                  <span>
+                    ✓ Automatically subtracts what you already have at home
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
 
           {/* ============================================================== */}
           {/* MONTHLY FOOD BUDGET & ACTUAL SPENDING TRACKER CARD             */}
@@ -860,14 +1018,14 @@ export default function GroceryListView() {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-base font-extrabold text-[#1E293B]">
-                          Monthly Food Budget & Spending Tracker
+                          Monthly Food Budget & Expenses
                         </h3>
                         <span className="text-[10px] font-bold text-[#6B8E7B] bg-[#EBF1ED] px-2 py-0.5 rounded-md">
                           {selectedMonth}
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Track planned recipe requirements vs real grocery shopping bills without guessing prices.
+                        See your planned monthly food budget and save your real shopping receipts.
                       </p>
                     </div>
                   </div>
@@ -879,7 +1037,7 @@ export default function GroceryListView() {
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E293B] hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                     >
                       <Receipt className="w-3.5 h-3.5 text-[#D9A441]" />
-                      <span>Record Shopping Bill</span>
+                      <span>Save Expense / Bill</span>
                     </button>
 
                     <button
@@ -888,7 +1046,7 @@ export default function GroceryListView() {
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#6B8E7B] border border-[#6B8E7B]/30 text-xs font-bold transition-all shadow-2xs cursor-pointer"
                     >
                       <Lightbulb className="w-3.5 h-3.5 text-[#D9A441]" />
-                      <span>Budget Alternatives</span>
+                      <span>Money-Saving Ideas</span>
                     </button>
                   </div>
                 </div>
@@ -899,14 +1057,14 @@ export default function GroceryListView() {
                   <div className="bg-[#F8FAF7] p-4 rounded-2xl border border-slate-100 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Monthly Budget
+                        Monthly Food Budget
                       </span>
                       <Link
                         to="/dashboard/profile"
                         className="text-[10px] font-bold text-[#6B8E7B] hover:underline"
                         title="Change monthly budget in Profile"
                       >
-                        Edit Target
+                        Change Budget
                       </Link>
                     </div>
                     <p className="text-xl sm:text-2xl font-black text-[#1E293B]">
@@ -920,7 +1078,7 @@ export default function GroceryListView() {
                   {/* 2. Planned Grocery Expenditure */}
                   <div className="bg-[#F8FAF7] p-4 rounded-2xl border border-slate-100 space-y-1">
                     <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                      Planned Expenditure
+                      Estimated Meal Cost
                     </span>
                     <p className="text-xl sm:text-2xl font-black text-slate-900">
                       {formatWholeCurrency(plannedSpending)}
@@ -934,10 +1092,10 @@ export default function GroceryListView() {
                   <div className="bg-[#FAF4E8] p-4 rounded-2xl border border-[#D9A441]/30 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                        Actual Spending
+                        Money Spent So Far
                       </span>
                       <span className="text-[10px] font-bold text-[#D9A441]">
-                        {recordedBills.length} {recordedBills.length === 1 ? 'receipt' : 'receipts'}
+                        {recordedBills.length} {recordedBills.length === 1 ? 'bill' : 'bills'}
                       </span>
                     </div>
                     <p className="text-xl sm:text-2xl font-black text-[#1E293B]">
@@ -964,7 +1122,7 @@ export default function GroceryListView() {
                           remainingBudget < 0 ? 'text-rose-700' : 'text-emerald-800'
                         }`}
                       >
-                        Remaining Budget
+                        Budget Left
                       </span>
                       <span
                         className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
@@ -978,8 +1136,8 @@ export default function GroceryListView() {
                         {remainingBudget < 0
                           ? 'Over Budget'
                           : remainingBudget < monthlyBudget * 0.15
-                          ? 'Near Limit'
-                          : 'On Track'}
+                          ? 'Almost Full'
+                          : 'Within Budget'}
                       </span>
                     </div>
                     <p
@@ -992,7 +1150,7 @@ export default function GroceryListView() {
                     <p className="text-[10px] text-slate-500">
                       {remainingBudget < 0
                         ? `Over by ${formatWholeCurrency(Math.abs(remainingBudget))}`
-                        : `${formatWholeCurrency(remainingBudget)} available for groceries`}
+                        : `${formatWholeCurrency(remainingBudget)} left for groceries`}
                     </p>
                   </div>
                 </div>
@@ -1002,7 +1160,7 @@ export default function GroceryListView() {
                   <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                     <span className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#D9A441]" />
-                      <span>Actual Spent: {percentageSpent}%</span>
+                      <span>Spent: {percentageSpent}%</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#6B8E7B]" />
@@ -1026,7 +1184,7 @@ export default function GroceryListView() {
                     <div className="flex items-center gap-2.5 text-amber-900">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                       <span>
-                        <strong>Budget Advisory:</strong>{' '}
+                        <strong>Budget Note:</strong>{' '}
                         {plannedSpending > monthlyBudget
                           ? `Your 4-week planned meals (₹${plannedSpending}) exceed your monthly budget of ₹${monthlyBudget}.`
                           : `Your actual recorded spending (₹${actualSpending}) has exceeded your target budget.`}
@@ -1037,7 +1195,7 @@ export default function GroceryListView() {
                       onClick={() => setIsBudgetAlternativesModalOpen(true)}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 underline shrink-0 cursor-pointer"
                     >
-                      <span>View Cheaper Swaps & Savings Tips</span>
+                      <span>See Cheaper Food Options</span>
                       <ArrowRight className="w-3 h-3" />
                     </button>
                   </div>
@@ -1054,8 +1212,8 @@ export default function GroceryListView() {
                       <Receipt className="w-3.5 h-3.5 text-slate-400" />
                       <span>
                         {showBillHistory
-                          ? 'Hide Shopping Receipts'
-                          : `View Shopping Receipts (${recordedBills.length})`}
+                          ? 'Hide Receipts'
+                          : `See Receipts (${recordedBills.length})`}
                       </span>
                       <ChevronRight
                         className={`w-3.5 h-3.5 transition-transform ${
@@ -1075,7 +1233,7 @@ export default function GroceryListView() {
                     <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                       {recordedBills.length === 0 ? (
                         <p className="text-xs text-slate-400 text-center py-3">
-                          No receipts recorded yet for {selectedMonth}. Click "Record Shopping Bill" above
+                          No receipts recorded yet for {selectedMonth}. Click "Save Expense / Bill" above
                           after shopping.
                         </p>
                       ) : (
@@ -1137,7 +1295,7 @@ export default function GroceryListView() {
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">
-                  Needed to Buy
+                  Need to Buy
                 </p>
                 <p className="text-2xl font-black text-emerald-600 mt-1">
                   {groceryPlan?.summary?.neededItems ??
@@ -1152,7 +1310,7 @@ export default function GroceryListView() {
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold text-teal-600 uppercase tracking-wider">
-                  Covered by Pantry
+                  Already at Home
                 </p>
                 <p className="text-2xl font-black text-teal-600 mt-1">
                   {groceryPlan?.summary?.stockedItems ??
@@ -1169,7 +1327,7 @@ export default function GroceryListView() {
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">
-                  Purchased
+                  Bought
                 </p>
                 <p className="text-2xl font-black text-indigo-600 mt-1">
                   {groceryPlan?.summary?.purchasedItems ??
@@ -1182,53 +1340,162 @@ export default function GroceryListView() {
             </div>
           </div>
 
-          {/* Filters & Search */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-400 mr-1">Status:</span>
-              {[
-                { id: 'all', label: 'All Items' },
-                { id: 'needed', label: 'To Buy' },
-                { id: 'stocked', label: 'In Pantry' },
-                { id: 'purchased', label: 'Purchased' },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setGroceryFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    groceryFilter === f.id
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+          {/* View Mode Switcher: Weekly vs Monthly vs All */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setGroceryPlanView('weekly')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  groceryPlanView === 'weekly'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title="Weekly grocery list for upcoming 7-day meals"
+              >
+                <span>🥬 Weekly Fresh List</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${groceryPlanView === 'weekly' ? 'bg-emerald-950/30' : 'bg-slate-200 text-slate-700'}`}>
+                  7 Days
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroceryPlanView('monthly')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  groceryPlanView === 'monthly'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title="Monthly essentials and 4-week budget projections"
+              >
+                <span>🌾 Monthly Essentials</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${groceryPlanView === 'monthly' ? 'bg-blue-950/30' : 'bg-slate-200 text-slate-700'}`}>
+                  4 Weeks
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroceryPlanView('all')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  groceryPlanView === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title="All food and shopping items"
+              >
+                <span>All Items ({groceryPlan?.items?.length || 0})</span>
+              </button>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
                 <input
-                  type="text"
-                  placeholder="Search grocery item..."
-                  value={grocerySearch}
-                  onChange={(e) => setGrocerySearch(e.target.value)}
-                  className="pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 md:w-60 text-slate-800"
+                  type="checkbox"
+                  checked={hideStocked}
+                  onChange={(e) => setHideStocked(e.target.checked)}
+                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
+                <span>Hide Items Already at Home</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Filters & Search */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col space-y-3">
+            {/* Row 1: Purchase Category Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-400 mr-1">Group:</span>
+                {[
+                  { id: 'all', label: 'All Categories', count: groceryPlan?.items?.length || 0 },
+                  {
+                    id: 'bulk',
+                    label: '🌾 Monthly Essentials',
+                    count: (groceryPlan?.items || []).filter((i) => i.purchaseCategory === 'bulk').length,
+                  },
+                  {
+                    id: 'fresh',
+                    label: '🥬 Fresh Weekly',
+                    count: (groceryPlan?.items || []).filter((i) => i.purchaseCategory === 'fresh').length,
+                  },
+                  {
+                    id: 'refill',
+                    label: '🧂 Refill Items',
+                    count: (groceryPlan?.items || []).filter((i) => i.purchaseCategory === 'refill').length,
+                  },
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setPurchaseCategoryFilter(cat.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      purchaseCategoryFilter === cat.id
+                        ? 'bg-[#6B8E7B] text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                        purchaseCategoryFilter === cat.id
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2: Status & Search */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-400 mr-1">Status:</span>
+                {[
+                  { id: 'all', label: 'All Items' },
+                  { id: 'needed', label: 'Need to Buy' },
+                  { id: 'stocked', label: 'At Home' },
+                  { id: 'purchased', label: 'Bought' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setGroceryFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      groceryFilter === f.id
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
               </div>
 
-              <select
-                value={groceryCategory}
-                onChange={(e) => setGroceryCategory(e.target.value)}
-                className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c === 'All' ? 'All Categories' : c}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search for food item..."
+                    value={grocerySearch}
+                    onChange={(e) => setGrocerySearch(e.target.value)}
+                    className="pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 md:w-60 text-slate-800"
+                  />
+                </div>
+
+                <select
+                  value={groceryCategory}
+                  onChange={(e) => setGroceryCategory(e.target.value)}
+                  className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c === 'All' ? 'All Groups' : c}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -1236,15 +1503,15 @@ export default function GroceryListView() {
           {groceryLoading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
               <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
-              <p className="text-sm font-semibold text-slate-700">Loading monthly grocery plan...</p>
+              <p className="text-sm font-semibold text-slate-700">Loading shopping list...</p>
             </div>
           ) : filteredGroceryItems.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
               <ShoppingCart className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-800">No Grocery Items Found</h3>
+              <h3 className="text-base font-bold text-slate-800">No Items Found</h3>
               <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
                 {groceryPlan?.items?.length === 0
-                  ? 'Click "Recalculate with Pantry" to aggregate ingredients from your active meal plan, or add custom grocery items.'
+                  ? 'Click "Update Shopping List" to get ingredients from your meal plan, or add items yourself.'
                   : 'No items match your active filter or search query.'}
               </p>
               <div className="mt-4 flex items-center justify-center gap-3">
@@ -1252,13 +1519,13 @@ export default function GroceryListView() {
                   onClick={handleGeneratePlan}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm"
                 >
-                  Calculate from Meal Plan
+                  Get from Meal Plan
                 </button>
                 <button
                   onClick={() => setIsAddGroceryModalOpen(true)}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
                 >
-                  Add Custom Item
+                  Add New Item
                 </button>
               </div>
             </div>
@@ -1301,6 +1568,49 @@ export default function GroceryListView() {
                           {item.category}
                         </span>
 
+                        {/* Purchase Category Badge */}
+                        {(() => {
+                          const catMeta = getPurchaseCategoryMeta(item.purchaseCategory);
+                          return (
+                            <span
+                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border flex items-center gap-1 ${catMeta.bg}`}
+                              title={catMeta.sublabel}
+                            >
+                              <span>{catMeta.icon}</span>
+                              <span>{catMeta.label}</span>
+                            </span>
+                          );
+                        })()}
+
+                        {/* Shelf Life Badge */}
+                        {(item.shelfLifeLabel || item.shelfLifeDays) && (
+                          <span
+                            className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+                            title="Shelf life before spoilage"
+                          >
+                            <span>⏱</span>
+                            <span>{item.shelfLifeLabel || `${item.shelfLifeDays}d shelf life`}</span>
+                          </span>
+                        )}
+
+                        {/* Purchase Frequency / Suggested Timing */}
+                        {item.nextSuggestedPurchase && (
+                          <span
+                            className="text-[10px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+                            title="When to buy next"
+                          >
+                            <span>🗓</span>
+                            <span>{item.nextSuggestedPurchase}</span>
+                          </span>
+                        )}
+
+                        {/* Stocked Status */}
+                        {(item.isSufficientlyStocked || (item.neededQuantity === 0 && !item.unitMismatch)) && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md flex items-center gap-1">
+                            <Check className="w-3 h-3 text-emerald-600 stroke-[3]" /> Already Have at Home
+                          </span>
+                        )}
+
                         {item.isUserAdded && (
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">
                             Custom
@@ -1313,15 +1623,9 @@ export default function GroceryListView() {
                           </span>
                         )}
 
-                        {item.neededQuantity === 0 && !item.unitMismatch && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">
-                            Fully in Pantry
-                          </span>
-                        )}
-
                         {item.isTransferredToPantry && (
                           <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-100 border border-teal-300 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <Check className="w-3 h-3 text-teal-700 stroke-[3]" /> Stocked in Pantry
+                            <Check className="w-3 h-3 text-teal-700 stroke-[3]" /> Added to Food at Home
                           </span>
                         )}
                       </div>
@@ -1329,42 +1633,50 @@ export default function GroceryListView() {
                       {/* Quantities breakdown */}
                       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1.5">
                         <span>
-                          Required:{' '}
-                          <strong className="text-slate-700 font-semibold">
+                          Needed for meals:{' '}
+                          <strong className="text-slate-800 font-semibold">
                             {item.requiredQuantity} {item.requiredUnit}
-                          </strong>
+                          </strong>{' '}
+                          <span className="text-[10px] text-slate-400">
+                            ({item.purchaseCategory === 'bulk' ? '4-week staple provision' : '7-day upcoming meals'})
+                          </span>
                         </span>
 
                         <span>•</span>
 
                         <span>
-                          In Pantry:{' '}
+                          At home:{' '}
                           <strong
                             className={
-                              item.pantryQuantity > 0 ? 'text-teal-700 font-semibold' : 'text-slate-500'
+                              item.pantryQuantity > 0 ? 'text-teal-700 font-semibold' : 'text-slate-400'
                             }
                           >
                             {item.pantryQuantity > 0
-                              ? `${item.pantryQuantity} ${item.pantryUnit}`
-                              : '0'}
+                              ? `${item.pantryQuantity} ${item.pantryUnit || item.requiredUnit}`
+                              : '0 (None)'}
                           </strong>
                         </span>
 
                         <span>•</span>
 
                         <span>
-                          To Buy:{' '}
+                          Need to buy:{' '}
                           <strong
                             className={`font-bold ${
                               item.neededQuantity > 0
                                 ? item.isPurchased
-                                  ? 'text-slate-500 line-through'
-                                  : 'text-emerald-600'
+                                  ? 'text-slate-400 line-through'
+                                  : 'text-emerald-700 font-black text-sm'
                                 : 'text-slate-400'
                             }`}
                           >
                             {item.neededQuantity} {item.neededUnit}
                           </strong>
+                          {(item.isSufficientlyStocked || (item.neededQuantity === 0 && !item.unitMismatch)) && (
+                            <span className="text-[10px] text-emerald-600 font-medium ml-1">
+                              (You already have this at home)
+                            </span>
+                          )}
                         </span>
                       </div>
 
@@ -1389,16 +1701,16 @@ export default function GroceryListView() {
                     {item.isTransferredToPantry ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 text-teal-700 text-xs font-semibold rounded-xl border border-teal-200">
                         <Check className="w-3.5 h-3.5 text-teal-600 stroke-[3]" />
-                        In Pantry
+                        At Home
                       </span>
                     ) : (
                       <button
                         onClick={() => handleAddGroceryToPantry(item._id, item.name)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold rounded-xl border border-teal-200 transition-colors cursor-pointer"
-                        title="Add this item directly to your Pantry Inventory"
+                        title="Add this item directly to your Food at Home"
                       >
                         <Package className="w-3.5 h-3.5" />
-                        Add to Pantry
+                        Add to Food at Home
                       </button>
                     )}
 
@@ -1437,10 +1749,10 @@ export default function GroceryListView() {
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Package className="w-5 h-5 text-teal-600" />
-                Pantry Ingredients at Home
+                Food You Have at Home
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Keep stock updated so monthly grocery planning deducts what you already own.
+                Keep your stock updated so your shopping list knows what you already have.
               </p>
             </div>
 
@@ -1449,7 +1761,7 @@ export default function GroceryListView() {
               className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all"
             >
               <Plus className="w-4 h-4" />
-              Add Pantry Ingredient
+              Add Food Item
             </button>
           </div>
 
@@ -1457,28 +1769,28 @@ export default function GroceryListView() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Total Pantry Items
+                Total Items
               </p>
               <p className="text-2xl font-black text-slate-900 mt-1">{pantrySummary.total}</p>
             </div>
 
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">
-                In Stock & Available
+                Available
               </p>
               <p className="text-2xl font-black text-emerald-600 mt-1">{pantrySummary.available}</p>
             </div>
 
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <p className="text-xs font-semibold text-amber-600 uppercase tracking-wider">
-                Low Stock
+                Running Low
               </p>
               <p className="text-2xl font-black text-amber-600 mt-1">{pantrySummary.lowStock}</p>
             </div>
 
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Used Up
+                Finished
               </p>
               <p className="text-2xl font-black text-slate-400 mt-1">{pantrySummary.usedUp}</p>
             </div>
@@ -1556,9 +1868,33 @@ export default function GroceryListView() {
                         >
                           {item.name}
                         </h4>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md inline-block mt-1">
-                          {item.category}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {item.category}
+                          </span>
+                          {item.purchaseCategory && (
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                                item.purchaseCategory === 'bulk'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : item.purchaseCategory === 'fresh'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-purple-50 text-purple-700 border border-purple-200'
+                              }`}
+                            >
+                              {item.purchaseCategory === 'bulk'
+                                ? '🌾 Bulk'
+                                : item.purchaseCategory === 'fresh'
+                                ? '🥬 Fresh'
+                                : '🧂 Refill'}
+                            </span>
+                          )}
+                          {item.shelfLifeLabel && (
+                            <span className="text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                              ⏳ {item.shelfLifeLabel}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Status Badge */}
@@ -1713,23 +2049,77 @@ export default function GroceryListView() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Category
-                </label>
-                <select
-                  value={newGroceryItem.category}
-                  onChange={(e) =>
-                    setNewGroceryItem({ ...newGroceryItem, category: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Food Category
+                  </label>
+                  <select
+                    value={newGroceryItem.category}
+                    onChange={(e) =>
+                      setNewGroceryItem({ ...newGroceryItem, category: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Purchase Frequency
+                  </label>
+                  <select
+                    value={newGroceryItem.purchaseFrequency}
+                    onChange={(e) =>
+                      setNewGroceryItem({ ...newGroceryItem, purchaseFrequency: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    <option value="weekly">Weekly Replenishment</option>
+                    <option value="monthly">Monthly Provision</option>
+                    <option value="as_needed">As Needed / Refill</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Purchase Type
+                  </label>
+                  <select
+                    value={newGroceryItem.purchaseCategory}
+                    onChange={(e) =>
+                      setNewGroceryItem({ ...newGroceryItem, purchaseCategory: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    <option value="fresh">🥬 Fresh / Perishable</option>
+                    <option value="bulk">🌾 Bulk / Monthly Staple</option>
+                    <option value="refill">🧂 Refill / Occasional</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Shelf Life (Days)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 7"
+                    value={newGroceryItem.shelfLifeDays}
+                    onChange={(e) =>
+                      setNewGroceryItem({ ...newGroceryItem, shelfLifeDays: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1844,26 +2234,88 @@ export default function GroceryListView() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Category
-                </label>
-                <select
-                  value={editingGroceryItem.category}
-                  onChange={(e) =>
-                    setEditingGroceryItem({
-                      ...editingGroceryItem,
-                      category: e.target.value,
-                    })
-                  }
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Food Category
+                  </label>
+                  <select
+                    value={editingGroceryItem.category}
+                    onChange={(e) =>
+                      setEditingGroceryItem({
+                        ...editingGroceryItem,
+                        category: e.target.value,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Purchase Frequency
+                  </label>
+                  <select
+                    value={editingGroceryItem.purchaseFrequency || 'weekly'}
+                    onChange={(e) =>
+                      setEditingGroceryItem({
+                        ...editingGroceryItem,
+                        purchaseFrequency: e.target.value,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    <option value="weekly">Weekly Replenishment</option>
+                    <option value="monthly">Monthly Provision</option>
+                    <option value="as_needed">As Needed / Refill</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Purchase Type
+                  </label>
+                  <select
+                    value={editingGroceryItem.purchaseCategory || 'fresh'}
+                    onChange={(e) =>
+                      setEditingGroceryItem({
+                        ...editingGroceryItem,
+                        purchaseCategory: e.target.value,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    <option value="fresh">🥬 Fresh / Perishable</option>
+                    <option value="bulk">🌾 Bulk / Monthly Staple</option>
+                    <option value="refill">🧂 Refill / Occasional</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Shelf Life (Days)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={editingGroceryItem.shelfLifeDays || 7}
+                    onChange={(e) =>
+                      setEditingGroceryItem({
+                        ...editingGroceryItem,
+                        shelfLifeDays: e.target.value,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1992,20 +2444,37 @@ export default function GroceryListView() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Status
+                    Stock Classification
                   </label>
                   <select
-                    value={newPantryItem.status}
+                    value={newPantryItem.purchaseCategory || 'bulk'}
                     onChange={(e) =>
-                      setNewPantryItem({ ...newPantryItem, status: e.target.value })
+                      setNewPantryItem({ ...newPantryItem, purchaseCategory: e.target.value })
                     }
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                   >
-                    <option value="available">Available</option>
-                    <option value="low_stock">Low Stock</option>
-                    <option value="used_up">Used Up</option>
+                    <option value="bulk">🌾 Bulk / Monthly Staple</option>
+                    <option value="fresh">🥬 Fresh / Perishable</option>
+                    <option value="refill">🧂 Refill / Occasional</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Inventory Status
+                </label>
+                <select
+                  value={newPantryItem.status}
+                  onChange={(e) =>
+                    setNewPantryItem({ ...newPantryItem, status: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                >
+                  <option value="available">Available</option>
+                  <option value="low_stock">Low Stock</option>
+                  <option value="used_up">Used Up</option>
+                </select>
               </div>
 
               <div>
@@ -2136,20 +2605,37 @@ export default function GroceryListView() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Status
+                    Stock Classification
                   </label>
                   <select
-                    value={editingPantryItem.status}
+                    value={editingPantryItem.purchaseCategory || 'bulk'}
                     onChange={(e) =>
-                      setEditingPantryItem({ ...editingPantryItem, status: e.target.value })
+                      setEditingPantryItem({ ...editingPantryItem, purchaseCategory: e.target.value })
                     }
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                   >
-                    <option value="available">Available</option>
-                    <option value="low_stock">Low Stock</option>
-                    <option value="used_up">Used Up</option>
+                    <option value="bulk">🌾 Bulk / Monthly Staple</option>
+                    <option value="fresh">🥬 Fresh / Perishable</option>
+                    <option value="refill">🧂 Refill / Occasional</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Inventory Status
+                </label>
+                <select
+                  value={editingPantryItem.status}
+                  onChange={(e) =>
+                    setEditingPantryItem({ ...editingPantryItem, status: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                >
+                  <option value="available">Available</option>
+                  <option value="low_stock">Low Stock</option>
+                  <option value="used_up">Used Up</option>
+                </select>
               </div>
 
               <div>

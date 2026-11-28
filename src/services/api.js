@@ -262,6 +262,26 @@ export const api = {
     },
   },
 
+  // USDA Nutrition Database & Open Food Facts Barcode API
+  nutrition: {
+    search: async (query, page = 1, pageSize = 20) => {
+      const response = await axiosInstance.get('/api/nutrition/search', {
+        params: { query, page, pageSize },
+      });
+      return response.data;
+    },
+
+    getFoodDetails: async (fdcId) => {
+      const response = await axiosInstance.get(`/api/nutrition/food/${fdcId}`);
+      return response.data;
+    },
+
+    lookupBarcode: async (barcode) => {
+      const response = await axiosInstance.get(`/api/nutrition/barcode/${barcode}`);
+      return response.data;
+    },
+  },
+
   medicines: {
     getAll: async (date) => {
       const response = await axiosInstance.get('/api/medicines', {
@@ -347,21 +367,88 @@ export const api = {
     },
   },
 
+  // RAG Wellness Assistant API Endpoints
   ragAssistant: {
-    query: async () => {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          resolve({
-            answer:
-              'Magnesium glycinate is commonly suggested for sleep support due to its high bioavailability and calming glycine amino acid component. Clinical studies suggest 200–400mg taken 30-60 minutes before bed improves sleep quality.',
-            citations: [
-              { title: 'Journal of Research in Medical Sciences (2012)', url: '#' },
-              { title: 'NIH Dietary Supplement Fact Sheet: Magnesium', url: '#' },
-            ],
-            safetyCheckPassed: true,
-          });
-        }, 800);
+    query: async (queryInput, options = {}) => {
+      let queryText = '';
+      let history = [];
+      let conversationId = options.conversationId || null;
+      if (typeof queryInput === 'string') {
+        queryText = queryInput.trim();
+        history = options.conversationHistory || [];
+      } else if (queryInput && typeof queryInput === 'object') {
+        queryText = queryInput.query?.trim() || '';
+        history = queryInput.conversationHistory || options.conversationHistory || [];
+        if (queryInput.conversationId) conversationId = queryInput.conversationId;
+      }
+      if (!queryText) {
+        throw new Error('A non-empty query string is required.');
+      }
+      const payload = {
+        query: queryText,
+        conversationHistory: Array.isArray(history) ? history : [],
+      };
+      if (conversationId) {
+        payload.conversationId = conversationId;
+      }
+      const response = await axiosInstance.post('/api/rag/answer', payload);
+      return response.data;
+    },
+
+    retrieve: async (query, options = {}) => {
+      const response = await axiosInstance.post('/api/rag/retrieve', {
+        query,
+        limit: options.limit || 5,
+        category: options.category || null,
+        minScore: options.minScore || 0.45,
       });
+      return response.data;
+    },
+
+    getStatus: async () => {
+      const response = await axiosInstance.get('/api/rag/status');
+      return response.data;
+    },
+
+    listConversations: async (search = '') => {
+      const params = {};
+      if (search && search.trim()) {
+        params.search = search.trim();
+      }
+      const response = await axiosInstance.get('/api/rag/conversations', { params });
+      return response.data;
+    },
+
+    getConversation: async (id) => {
+      const response = await axiosInstance.get(`/api/rag/conversations/${id}`);
+      return response.data;
+    },
+
+    createConversation: async (data = {}) => {
+      const response = await axiosInstance.post('/api/rag/conversations', data);
+      return response.data;
+    },
+
+    renameConversation: async (id, title) => {
+      const response = await axiosInstance.patch(`/api/rag/conversations/${id}`, { title });
+      return response.data;
+    },
+
+    deleteConversation: async (id) => {
+      const response = await axiosInstance.delete(`/api/rag/conversations/${id}`);
+      return response.data;
+    },
+
+    clearAllConversations: async () => {
+      const response = await axiosInstance.delete('/api/rag/conversations');
+      return response.data;
+    },
+  },
+
+  insights: {
+    getWeekly: async () => {
+      const response = await axiosInstance.get('/api/insights/weekly');
+      return response.data;
     },
   },
 };

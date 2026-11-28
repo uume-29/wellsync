@@ -1,5 +1,34 @@
 const mongoose = require('mongoose');
 
+const scheduleItemSchema = new mongoose.Schema(
+  {
+    time: {
+      type: String,
+      required: [true, 'Please provide scheduled time (e.g. 08:00 AM)'],
+      trim: true,
+      default: '08:00 AM',
+    },
+    timingSlot: {
+      type: String,
+      enum: ['Morning', 'Afternoon', 'Evening', 'Bedtime', 'As Needed'],
+      default: 'Morning',
+    },
+    dosage: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'Dosage cannot exceed 80 characters'],
+      default: '',
+    },
+    label: {
+      type: String,
+      trim: true,
+      maxlength: [60, 'Label cannot exceed 60 characters'],
+      default: '',
+    },
+  },
+  { _id: true }
+);
+
 const medicineSchema = new mongoose.Schema(
   {
     user: {
@@ -25,6 +54,12 @@ const medicineSchema = new mongoose.Schema(
       trim: true,
       maxlength: [80, 'Dosage cannot exceed 80 characters'],
     },
+    // Multiple daily scheduled times (e.g. 08:00 AM, 08:00 PM)
+    schedules: {
+      type: [scheduleItemSchema],
+      default: [],
+    },
+    // Legacy single-timing fields preserved for backward compatibility
     timing: {
       type: String,
       required: [true, 'Please select a timing slot'],
@@ -39,7 +74,7 @@ const medicineSchema = new mongoose.Schema(
     },
     frequency: {
       type: String,
-      enum: ['Daily', 'Twice Daily', 'Weekly', 'As Needed'],
+      enum: ['Daily', 'Twice Daily', 'Three Times Daily', 'Weekly', 'As Needed', 'Custom'],
       default: 'Daily',
     },
     startDate: {
@@ -70,6 +105,27 @@ const medicineSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+// Pre-save hook: ensure schedules array and legacy fields stay in sync
+medicineSchema.pre('save', function () {
+  if (!this.schedules || this.schedules.length === 0) {
+    this.schedules = [
+      {
+        time: this.scheduleTime || '08:00 AM',
+        timingSlot: this.timing || 'Morning',
+        dosage: this.dosage || '',
+        label: this.timing ? `${this.timing} Dose` : 'Daily Dose',
+      },
+    ];
+  }
+
+  // Keep legacy timing & scheduleTime synced to first schedule for backward compatibility
+  if (this.schedules && this.schedules.length > 0) {
+    const firstSched = this.schedules[0];
+    if (firstSched.timingSlot) this.timing = firstSched.timingSlot;
+    if (firstSched.time) this.scheduleTime = firstSched.time;
+  }
+});
 
 medicineSchema.index({ user: 1, isActive: 1, timing: 1 });
 

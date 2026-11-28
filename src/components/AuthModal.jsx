@@ -41,28 +41,28 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'signup', onA
         }
         const res = await register({ name: name.trim(), email: email.trim(), password });
         if (res.success && res.user) {
-          setSuccessMsg(`Welcome to WellSync, ${res.user.name}! Redirecting to your dashboard...`);
+          setSuccessMsg(`Welcome to WellSync, ${res.user.name}! Taking you to your dashboard...`);
           setTimeout(() => {
             if (onAuthSuccess) onAuthSuccess(res.user);
             onClose();
           }, 800);
         } else {
-          setErrorMsg(res.message || 'Registration failed.');
+          setErrorMsg(res.message || 'Could not create account. Please try again.');
         }
       } else {
         const res = await login({ email: email.trim(), password });
         if (res.success && res.user) {
-          setSuccessMsg(`Welcome back, ${res.user.name}! Redirecting to your dashboard...`);
+          setSuccessMsg(`Welcome back, ${res.user.name}! Taking you to your dashboard...`);
           setTimeout(() => {
             if (onAuthSuccess) onAuthSuccess(res.user);
             onClose();
           }, 800);
         } else {
-          setErrorMsg(res.message || 'Invalid email or password.');
+          setErrorMsg(res.message || 'Wrong email or password. Please try again.');
         }
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Authentication error.');
+      setErrorMsg(err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'signup', onA
             <h3 className="text-xl font-bold text-[#1E293B]">
               {mode === 'signup' ? 'Get Started with WellSync' : 'Welcome Back'}
             </h3>
-            <p className="text-xs text-[#64748B]">Your AI-powered personal wellness companion</p>
+            <p className="text-xs text-[#64748B]">Your simple guide to healthy food and daily care</p>
           </div>
         </div>
 
@@ -164,7 +164,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'signup', onA
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" /> Processing...
+                  <RefreshCw className="w-4 h-4 animate-spin" /> Please wait...
                 </>
               ) : (
                 <>

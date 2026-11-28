@@ -64,21 +64,21 @@ export default function AuthPage({ initialMode = 'login' }) {
             navigate(destination, { replace: true });
           }, 600);
         } else {
-          setFormError(res.message || 'Registration failed. Please try again.');
+          setFormError(res.message || 'Could not create account. Please try again.');
         }
       } else {
         const res = await login({ email: email.trim(), password });
         if (res.success) {
-          setSuccessMsg(`Welcome back, ${res.user.name}! Redirecting...`);
+          setSuccessMsg(`Welcome back, ${res.user.name}! Taking you to your dashboard...`);
           setTimeout(() => {
             navigate(destination, { replace: true });
           }, 600);
         } else {
-          setFormError(res.message || 'Invalid email or password.');
+          setFormError(res.message || 'Wrong email or password. Please try again.');
         }
       }
     } catch (err) {
-      setFormError(err.message || 'An unexpected error occurred. Please try again.');
+      setFormError(err.message || 'Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +108,7 @@ export default function AuthPage({ initialMode = 'login' }) {
           {mode === 'register' ? 'Create your WellSync account' : 'Sign in to your account'}
         </h2>
         <p className="mt-1.5 text-xs text-[#64748B]">
-          Your AI-powered personal wellness companion
+          Your simple guide to healthy food and daily care
         </p>
       </div>
 
@@ -202,7 +202,7 @@ export default function AuthPage({ initialMode = 'login' }) {
               {isSubmitting ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Processing...</span>
+                  <span>Please wait...</span>
                 </>
               ) : (
                 <>
@@ -243,7 +243,7 @@ export default function AuthPage({ initialMode = 'login' }) {
           {/* Security Note */}
           <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-[#64748B]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#6B8E7B]" />
-            <span>Secure HttpOnly JWT authentication</span>
+            <span>Your password and data are safe and private</span>
           </div>
 
         </div>

@@ -6,17 +6,17 @@ export default function RagSection() {
 
   const sampleQueries = [
     {
-      question: "What is the recommended dietary timing for magnesium to optimize sleep?",
-      retrievedSource: "PubMed & NIH Dietary Supplement Database",
-      citation: "Journal of Clinical Sleep Medicine, Vol 18 (2022)",
-      answer: "Magnesium glycinate is most effective when taken 30 to 60 minutes before bedtime. Clinical evidence indicates 200–400mg reduces sleep latency without laxative side effects.",
+      question: "When should I take magnesium for better sleep?",
+      retrievedSource: "PubMed & NIH Dietary Supplement Guide",
+      citation: "Journal of Clinical Sleep Medicine (2022)",
+      answer: "Magnesium works best when taken 30 to 60 minutes before going to bed. Taking 200–400mg helps relax your body and prepare for sleep.",
       safetyPassed: true
     },
     {
-      question: "Can I combine Omega-3 supplements with vitamin K2?",
-      retrievedSource: "Linus Pauling Institute Micronutrient Center",
+      question: "Can I take Omega-3 fish oil with vitamin K2?",
+      retrievedSource: "Linus Pauling Micronutrient Information Center",
       citation: "American Journal of Clinical Nutrition (2021)",
-      answer: "Yes. Omega-3 fatty acids and Vitamin K2 are both fat-soluble nutrients that complement cardiovascular and bone health when taken with a meal containing healthy fats.",
+      answer: "Yes. Both Omega-3 and Vitamin K2 absorb best when you take them with a meal that has healthy fats.",
       safetyPassed: true
     }
   ];
@@ -37,16 +37,16 @@ export default function RagSection() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#6B8E7B]/20 border border-[#6B8E7B]/40 mb-4">
             <Database className="w-4 h-4 text-[#D9A441]" />
             <span className="text-xs font-bold uppercase tracking-wider text-[#FAF3E5]">
-              RAG-Grounded AI Architecture
+              Grounded Health Answers
             </span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
-            AI that doesn't just answer — <span className="text-[#D9A441]">it retrieves.</span>
+            Answers you can trust — <span className="text-[#D9A441]">backed by real facts.</span>
           </h2>
 
           <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-            Unlike generic chatbots that hallucinate health advice, WellSync indexes peer-reviewed clinical literature and dietary guidelines before generating a single word.
+            Unlike normal chatbots that might make up health advice, WellSync searches verified nutrition and health guides before answering your questions.
           </p>
         </div>
 
@@ -56,9 +56,9 @@ export default function RagSection() {
             <div className="w-10 h-10 rounded-xl bg-[#6B8E7B]/20 text-[#6B8E7B] flex items-center justify-center mb-4">
               <Database className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">Trusted Knowledge Sources</h3>
+            <h3 className="text-lg font-bold text-white mb-2">Trusted Health Data</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Curated access to clinical research databases, USDA nutrition tables, and accredited health guidelines.
+              Checked nutrition tables and public health guidelines.
             </p>
           </div>
 
@@ -66,9 +66,9 @@ export default function RagSection() {
             <div className="w-10 h-10 rounded-xl bg-[#D9A441]/20 text-[#D9A441] flex items-center justify-center mb-4">
               <Search className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">RAG-Powered Answers</h3>
+            <h3 className="text-lg font-bold text-white mb-2">Search Before Answering</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Retrieval-Augmented Generation embeds factual fragments before feeding context to Gemini LLM.
+              Finds real facts in our library before answering your questions.
             </p>
           </div>
 
@@ -76,9 +76,9 @@ export default function RagSection() {
             <div className="w-10 h-10 rounded-xl bg-[#6B8E7B]/20 text-[#6B8E7B] flex items-center justify-center mb-4">
               <BookOpen className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">Source Citations</h3>
+            <h3 className="text-lg font-bold text-white mb-2">Clear Source Links</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Every wellness response includes clickable source footnotes and publication metadata for full transparency.
+              Shows you the source for each health fact so you know where it came from.
             </p>
           </div>
 
@@ -86,9 +86,9 @@ export default function RagSection() {
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
               <ShieldAlert className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">AI Safety Checks</h3>
+            <h3 className="text-lg font-bold text-white mb-2">Safety Guardrails</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Automated safety guardrails suppress non-evidence claims and flag prescription contraindications.
+              Always reminds you to check with a doctor for personal medical advice.
             </p>
           </div>
         </div>

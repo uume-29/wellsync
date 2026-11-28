@@ -1,5 +1,10 @@
 const PantryItem = require('../models/PantryItem');
-const { canonicalizeUnit, categorizeIngredient } = require('../utils/unitConverter');
+const {
+  canonicalizeUnit,
+  categorizeIngredient,
+  getPurchaseCategory,
+  getShelfLifeInfo,
+} = require('../utils/unitConverter');
 
 /**
  * @desc    Get all pantry items for authenticated user
@@ -55,6 +60,9 @@ exports.addPantryItem = async (req, res) => {
     const parsedQty = Math.max(0, parseFloat(quantity) || 1);
     const resolvedUnit = canonicalizeUnit(unit || 'piece');
     const resolvedCategory = category || categorizeIngredient(trimmedName);
+    const resolvedPurchaseCategory =
+      req.body.purchaseCategory || getPurchaseCategory(trimmedName);
+    const shelfLife = getShelfLifeInfo(trimmedName, resolvedPurchaseCategory);
     const resolvedStatus = status || (parsedQty > 0 ? 'available' : 'used_up');
 
     // Check if an item with the same name already exists for this user (case-insensitive)
@@ -69,6 +77,9 @@ exports.addPantryItem = async (req, res) => {
         existing.quantity += parsedQty;
         existing.status = existing.quantity > 0 ? 'available' : 'used_up';
         if (notes) existing.notes = notes;
+        if (!existing.purchaseCategory) existing.purchaseCategory = resolvedPurchaseCategory;
+        if (!existing.shelfLifeDays) existing.shelfLifeDays = shelfLife.days;
+        if (!existing.shelfLifeLabel) existing.shelfLifeLabel = shelfLife.label;
         await existing.save();
 
         return res.status(200).json({
@@ -85,6 +96,9 @@ exports.addPantryItem = async (req, res) => {
       quantity: parsedQty,
       unit: resolvedUnit,
       category: resolvedCategory,
+      purchaseCategory: resolvedPurchaseCategory,
+      shelfLifeDays: req.body.shelfLifeDays ? Number(req.body.shelfLifeDays) : shelfLife.days,
+      shelfLifeLabel: shelfLife.label,
       status: resolvedStatus,
       notes: notes || '',
     });
@@ -112,7 +126,17 @@ exports.addPantryItem = async (req, res) => {
 exports.updatePantryItem = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, quantity, unit, category, status, notes } = req.body;
+    const {
+      name,
+      quantity,
+      unit,
+      category,
+      purchaseCategory,
+      shelfLifeDays,
+      shelfLifeLabel,
+      status,
+      notes,
+    } = req.body;
 
     const item = await PantryItem.findOne({ _id: id, user: req.user._id });
     if (!item) {
@@ -135,6 +159,9 @@ exports.updatePantryItem = async (req, res) => {
     }
     if (unit !== undefined) item.unit = canonicalizeUnit(unit);
     if (category !== undefined) item.category = category;
+    if (purchaseCategory !== undefined) item.purchaseCategory = purchaseCategory;
+    if (shelfLifeDays !== undefined) item.shelfLifeDays = Math.max(1, parseInt(shelfLifeDays, 10) || 30);
+    if (shelfLifeLabel !== undefined) item.shelfLifeLabel = shelfLifeLabel;
     if (status !== undefined) item.status = status;
     if (notes !== undefined) item.notes = notes.trim();
 
